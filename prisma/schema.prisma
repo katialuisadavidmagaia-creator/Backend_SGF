@@ -1,0 +1,39 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  RH
+  FUNCIONARIO
+}
+
+model funcionarios {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  phone  String?
+  birth     String?
+  role      Role     @default(FUNCIONARIO)
+  criado_em DateTime @default(now())
+  departament String?
+
+  tokens_recuperacao tokens_recuperacao?
+}
+
+model tokens_recuperacao {
+  id             Int      @id @default(autoincrement())
+  funcionario_id Int      @unique
+  token          String   @unique
+  expira_em      DateTime
+  usado          Boolean  @default(false)
+  criado_em      DateTime @default(now())
+
+  funcionario funcionarios @relation(fields: [funcionario_id], references: [id], onDelete: Cascade)
+}

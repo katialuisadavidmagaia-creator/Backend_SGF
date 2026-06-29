@@ -1,0 +1,55 @@
+import { Request, Response, NextFunction } from 'express';
+import jwt from 'jsonwebtoken';
+import { temPermissao } from './permissoes.ts';
+import type { Role, Modulo, Accao } from './permissoes.ts';
+
+const SECRET_KEY = process.env.JWT_SECRET || 'chave_secreta';
+
+declare global {
+  namespace Express {
+    interface Request {
+      utilizador?: { id: number; email: string; role: Role };
+    }
+  }
+}
+
+export function autenticar(req: Request, res: Response, next: NextFunction) {
+  const authHeader = req.headers.authorization;
+
+  if (!authHeader?.startsWith('Bearer ')) {
+    return res.status(401).json({ sucesso: false, mensagem: 'Token não fornecido.' });
+  }
+
+  const token = authHeader.split(' ')[1];
+
+  try {
+    const payload = jwt.verify(token, SECRET_KEY) as {
+      id: number;
+      email: string;
+      role: Role;
+    };
+    req.utilizador = payload;
+    next();
+  } catch {
+    return res.status(401).json({ sucesso: false, mensagem: 'Token inválido ou expirado.' });
+  }
+}
+
+export function autorizar(modulo: Modulo, accao: Accao) {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const role = req.utilizador?.role;
+
+    if (!role) {
+      return res.status(401).json({ sucesso: false, mensagem: 'Não autenticado.' });
+    }
+
+    if (!temPermissao(role, modulo, accao)) {
+      return res.status(403).json({
+        sucesso: false,
+        mensagem: `Sem permissão para ${accao} em ${modulo}.`,
+      });
+    }
+
+    next();
+  };
+}
