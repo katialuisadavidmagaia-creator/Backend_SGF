@@ -29,10 +29,10 @@ model funcionarios {
   birth            String?
   ativo            Boolean              @default(true)
   criado_em        DateTime             @default(now())
-  role             String?              @default("FUNCIONARIO")
+  role             role?              @default(FUNCIONARIO)
   departamentoId   String?
   departamento     departamento?        @relation(fields: [departamentoId], references: [id])
-  projetos         Projeto_funcionario[]
+  projetos         ProjetoFuncionario[]
   relatorios       Relatorio[]
   tokenRecuperacao tokens_recuperacao?
   auditLogs        AuditLog[]

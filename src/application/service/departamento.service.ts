@@ -1,6 +1,7 @@
 import { prisma } from "../../config/database";
 
 export class DepartamentoService {
+
   async listar() {
     return prisma.departamento.findMany({
       include: { _count: { select: { funcionarios: true } } }
