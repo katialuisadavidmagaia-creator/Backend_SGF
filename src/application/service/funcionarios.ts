@@ -36,65 +36,44 @@ export interface UpdateFuncionario {
   phone?: string;
   birth?: string;
   role?: RoleEnum; 
-  departamentoId?: string; 
+  // departamentoId?: string; 
   password?: string; 
   perfil:string,
 }
 
 export class FuncionarioService {
-async createFuncionario(
-    data: CreateFuncionario,
-    operadorId?: any 
-  ): Promise<ServiceResponse<any>> {
+  
+  async createFuncionario( data: CreateFuncionario, operadorId?: any ): Promise<ServiceResponse<any>> {
     try {
       const idDoOperador = Number(operadorId);
 
-   if (operadorId !== undefined && operadorId !== null && !isNaN(Number(operadorId))) {
-  const operadorExiste = await prisma.funcionarios.findUnique({
-    where: { 
-      id: Number(operadorId) 
-    },
-  });
+      // if (operadorId !== undefined && operadorId !== null && !isNaN(Number(operadorId))) {
+      //   const operadorExiste = await prisma.funcionarios.findUnique({
+      //     where: { 
+      //       id: Number(operadorId) 
+      //     },
+      //   });
 
-  if (!operadorExiste) {
-    return {
-      success: false,
-      message: "Operador inválido ou não autorizado para realizar esta ação.",
-    };
-  }
-}
+      //   if (!operadorExiste) {
+      //     return {
+      //       success: false,
+      //       message: "Operador inválido ou não autorizado para realizar esta ação.",
+      //     };
+      //   }
+      // }
 
       const emailExists = await prisma.funcionarios.findUnique({
-        where: { email: data.email },
+          where: { email: data.email },
       });
 
       if (emailExists) {
-        return {
-          success: false,
-          message: "Este e-mail já está cadastrado.",
-        };
+        return { success: false, message: "Este e-mail já está cadastrado." };
       }
 
       if (data.password.length < 8) {
-        return {
-          success: false,
-          message: "A senha deve possuir no mínimo 8 caracteres.",
-        };
+        return { success: false, message: "A senha deve possuir no mínimo 8 caracteres." };
       }
-
-      if (data.departamentoId) {
-        const departamento = await prisma.departamento.findUnique({
-          where: { id: String(data.departamentoId) },
-        });
-
-        if (!departamento) {
-          return {
-            success: false,
-            message: "Departamento não encontrado.",
-          };
-        }
-      }
-
+        
       const hashedPassword = await bcrypt.hash(data.password, 10);
 
       const funcionario = await prisma.funcionarios.create({
@@ -105,30 +84,28 @@ async createFuncionario(
           phone: data.phone,
           birth: data.birth,
           role: data.role as RoleEnum,
-          departamentoId: data.departamentoId ? String(data.departamentoId) : null,
-
           perfil:"USER"
         },
       });
 
       const possuiOperadorValido = operadorId && !isNaN(idDoOperador) && idDoOperador > 0;
 
-      await prisma.auditLog.create({
-        data: {
-          funcionario_id: possuiOperadorValido ? idDoOperador : funcionario.id, 
-          acao: "CRIAR_FUNCIONARIO",
-          descricao: possuiOperadorValido 
-            ? `O administrador ID ${idDoOperador} criou o funcionário ${funcionario.name}.`
-            : `O próprio funcionário ${funcionario.name} registou a sua conta.`,
-        },
-      });
+        await prisma.auditLog.create({
+          data: {
+            funcionario_id: possuiOperadorValido ? idDoOperador : funcionario.id, 
+            acao: "CRIAR_FUNCIONARIO",
+            descricao: possuiOperadorValido 
+              ? `O administrador ID ${idDoOperador} criou o funcionário ${funcionario.name}.`
+              : `O próprio funcionário ${funcionario.name} registou a sua conta.`,
+          },
+        });
 
-      const { password, ...funcionarioSemSenha } = funcionario;
+        const { password, ...funcionarioSemSenha } = funcionario;
 
-      return {
-        success: true,
-        data: funcionarioSemSenha,
-      };
+        return {
+          success: true,
+          data: funcionarioSemSenha,
+        };
     } catch (error) {
       console.error(error);
       return {
@@ -148,7 +125,6 @@ async createFuncionario(
           phone: true,         
           birth: true,          
           role: true,          
-          departamentoId: true,
           ativo: true,
           criado_em: true,
         },
@@ -172,7 +148,7 @@ async createFuncionario(
         role: true,
         ativo: true,
         criado_em: true,
-        departamento: true,
+        // departamento: true,
       },
     });
 
@@ -231,22 +207,22 @@ async createFuncionario(
         updateData.password = await bcrypt.hash(data.password, 10);
       }
 
-      if (data.departamentoId) {
-        const departamento = await prisma.departamento.findUnique({
-          where: { id: String(data.departamentoId) }, 
-        });
+      // if (data.departamentoId) {
+      //   const departamento = await prisma.departamento.findUnique({
+      //     where: { id: String(data.departamentoId) }, 
+      //   });
 
-        if (!departamento) {
-          return {
-            success: false,
-            message: "Departamento não encontrado.",
-          };
-        }
+      //   if (!departamento) {
+      //     return {
+      //       success: false,
+      //       message: "Departamento não encontrado.",
+      //     };
+      //   }
         
-        updateData.departamento = {
-          connect: { id: String(data.departamentoId) }
-        };
-      }
+      //   updateData.departamento = {
+      //     connect: { id: String(data.departamentoId) }
+      //   };
+      // }
 
       const funcionarioAtualizado = await prisma.funcionarios.update({
         where: { id },

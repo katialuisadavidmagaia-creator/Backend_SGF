@@ -108,7 +108,10 @@ async listAllFuncionario(req: Request, res: Response) {
 
       const resultado = await service.updateFuncionario(
         id,
-        { name, email, phone, birth, role, departamentoId },
+        {
+          name, email, phone, birth, role,
+          perfil: ''
+        },
         operadorId as number
       );
 

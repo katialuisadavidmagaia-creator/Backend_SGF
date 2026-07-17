@@ -5,7 +5,7 @@ export interface CreateFuncionario {
   phone?: string;
   birth?: string;
   role?: 'ADMIN' | 'RH' | 'FUNCIONARIO';
-  departamentoId?: string;
+  // departamentoId?: string;
 }
 
 export interface UpdateFuncionario {
@@ -14,5 +14,5 @@ export interface UpdateFuncionario {
   phone?: string;
   birth?: string;
   role?: 'ADMIN' | 'RH' | 'FUNCIONARIO';
-  departamentoId?: string;
+  // departamentoId?: string;
 }
