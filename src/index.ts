@@ -1,7 +1,7 @@
 import express from 'express';
 import cors    from 'cors';
 import dotenv  from 'dotenv';
-import { route } from './application/routes/api'
+import router from './application/routes/api';
 const app = express();
 dotenv.config();
 
@@ -15,7 +15,7 @@ app.set("trust proxy", 1);
 app.use(cors(corsOptions));
 app.use(express.json());
 
-app.use("/api", route)
+app.use("/api", router)
 
 app.get("/health", (req, res) => {
     res.status(200).json({
@@ -24,7 +24,7 @@ app.get("/health", (req, res) => {
 })
 
 
-const PORT = process.env.PORT ?? "4000";
+const PORT = process.env.PORT ?? "4003";
 const server = app.listen(PORT, () => {
     console.log(`APP listening on port: ${PORT}`);
     console.log(`Health check: http://localhost:${PORT}/health`);

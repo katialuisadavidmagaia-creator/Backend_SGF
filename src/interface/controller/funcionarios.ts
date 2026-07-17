@@ -1,44 +1,57 @@
 import { Request, Response } from 'express';
 import { FuncionarioService } from '../../application/service/funcionarios';
+import { PrismaClient } from '@prisma/client';
 
+const prisma = new PrismaClient();
 const service = new FuncionarioService();
 
 export class FuncionarioController {
 
-
-  async createFuncionario(req: Request, res: Response) {
+  async descarregarRelatorio(req: Request, res: Response) {
     try {
-      const funcionario = await service.register(req.body);
-      return res.status(201).json({ sucesso: true, data: funcionario });
-    } catch (err: any) {
-      return res.status(400).json({ sucesso: false, mensagem: err.message });
-    }
-  }
-
-
-  async login(req: Request, res: Response) {
-    try {
-      const { email, password } = req.body;
-      if (!email || !password) {
-        return res.status(400).json({ sucesso: false, mensagem: 'Email e password são obrigatórios.' });
-      }
-      const resultado = await service.login(email, password);
-      return res.status(200).json({ sucesso: true, ...resultado });
-    } catch (err: any) {
-      return res.status(401).json({ sucesso: false, mensagem: err.message });
-    }
-  }
-
-
-  async listAllFuncionario(req: Request, res: Response) {
-    try {
-      const funcionarios = await service.listAllFuncionarios();
-      return res.status(200).json({ sucesso: true, data: funcionarios });
+      await service.gerarRelatorioPDF(res);
     } catch (err: any) {
       return res.status(500).json({ sucesso: false, mensagem: err.message });
     }
   }
 
+  async createFuncionario(req: Request, res: Response) {
+    try {
+      const operadorId = (req as any).utilizador?.id 
+        ? Number((req as any).utilizador.id) 
+        : undefined;
+
+      const resultado = await service.createFuncionario(req.body, operadorId);
+
+      if (!resultado.success) {
+        return res.status(400).json({ sucesso: false, mensagem: resultado.message });
+      }
+
+      return res.status(201).json({ sucesso: true, data: resultado.data });
+    } catch (err: any) {
+      return res.status(400).json({ sucesso: false, mensagem: err.message });
+    }
+  }
+
+async listAllFuncionario(req: Request, res: Response) {
+    try {
+      const funcionarios = await service.listAllFuncionarios();
+      
+       return res.status(200).json({ 
+        success: true, 
+        sucesso: true, 
+        data: funcionarios 
+      });
+    } catch (err: any) {
+      console.error("Erro na rota listAllFuncionario:", err);
+      return res.status(500).json({ 
+        success: false, 
+        sucesso: false, 
+        message: err.message, 
+        mensagem: err.message 
+      });
+    }
+  }   
 
   async getFuncionarioById(req: Request, res: Response) {
     try {
@@ -53,26 +66,100 @@ export class FuncionarioController {
     }
   }
 
+  async getProfile(req: Request, res: Response) {
+    try {
+      const userId = (req as any).utilizador?.id;
+
+      if (!userId) {
+        return res.status(401).json({ sucesso: false, mensagem: "Não autorizado. Token ausente ou inválido." });
+      }
+
+      const user = await prisma.funcionarios.findUnique({
+        where: { id: Number(userId) },
+        select: {
+          id: true,
+          nome: true,   
+          email: true,
+          telefone: true, 
+          role: true,
+        }
+      });
+
+      if (!user) {
+        return res.status(404).json({ sucesso: false, mensagem: "Usuário não encontrado" });
+      }
+
+      return res.status(200).json({ sucesso: true, data: user });
+    } catch (error: any) {
+      console.error("Erro ao buscar perfil:", error);
+      return res.status(500).json({ sucesso: false, mensagem: error.message });
+    }
+  }
 
   async updateFuncionario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
-      const { name, email, phone, birth } = req.body;
-      const atualizado = await service.updateFuncionario(id, { name, email, phone, birth });
-      return res.status(200).json({ sucesso: true, data: atualizado });
+      
+      const operadorId = (req as any).utilizador?.id 
+        ? Number((req as any).utilizador.id) 
+        : undefined;
+
+      const { name, email, phone, birth, role, departamentoId } = req.body;
+
+      const resultado = await service.updateFuncionario(
+        id,
+        { name, email, phone, birth, role, departamentoId },
+        operadorId as number
+      );
+
+      if (!resultado.success) {
+        return res.status(400).json({ sucesso: false, mensagem: resultado.message });
+      }
+
+      return res.status(200).json({ sucesso: true, data: resultado.data });
     } catch (err: any) {
       return res.status(400).json({ sucesso: false, mensagem: err.message });
     }
   }
 
-
   async deleteFuncionario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
-      await service.deleteFuncionario(id);
+      
+      const operadorId = (req as any).utilizador?.id 
+        ? Number((req as any).utilizador.id) 
+        : undefined;
+
+      const resultado = await service.deleteFuncionario(id, operadorId as number);
+
+      if (!resultado.success) {
+        return res.status(400).json({ sucesso: false, mensagem: resultado.message });
+      }
+
       return res.status(200).json({ sucesso: true, mensagem: 'Funcionário eliminado com sucesso.' });
     } catch (err: any) {
       return res.status(400).json({ sucesso: false, mensagem: err.message });
+    }
+  }
+
+  // Autenticação & Segurança
+
+  async login(req: Request, res: Response) {
+    try {
+      const { email, password } = req.body;
+      if (!email || !password) {
+        return res.status(400).json({ sucesso: false, mensagem: 'Email e password são obrigatórios.' });
+      }
+
+      const resultado = await service.login(email, password);
+
+      if (!resultado.success) {
+        return res.status(401).json({ sucesso: false, mensagem: resultado.message });
+      }
+
+      return res.status(200).json({ sucesso: true, ...resultado.data });
+    } catch (err: any) {
+      return res.status(500).json({ sucesso: false, mensagem: err.message });
     }
   }
 
@@ -82,30 +169,38 @@ export class FuncionarioController {
       if (!email) {
         return res.status(400).json({ sucesso: false, mensagem: 'O email é obrigatório.' });
       }
-      await service.solicitarRecuperacao(email);
+
+      const resultado = await service.solicitarRecuperacao(email);
       return res.status(200).json({
-        sucesso: true,
-        mensagem: 'Se este email estiver registado, receberá um link de recuperação em breve.',
+        sucesso: resultado.success,
+        mensagem: resultado.success
+          ? 'Se este email estiver registado, receberá um link de recuperação em breve.'
+          : resultado.message,
       });
     } catch {
       return res.status(500).json({ sucesso: false, mensagem: 'Erro interno. Tente novamente.' });
     }
   }
 
-  
   async redefinirPassword(req: Request, res: Response) {
     try {
       const { token, novaPassword } = req.body;
       if (!token || !novaPassword) {
         return res.status(400).json({ sucesso: false, mensagem: 'Token e nova password são obrigatórios.' });
       }
-      if (novaPassword.length < 6) {
-        return res.status(400).json({ sucesso: false, mensagem: 'A password deve ter pelo menos 6 caracteres.' });
+      if (novaPassword.length < 8) {
+        return res.status(400).json({ sucesso: false, mensagem: 'A password deve ter pelo menos 8 caracteres.' });
       }
-      await service.redefinirPassword(token, novaPassword);
+
+      const resultado = await service.redefinirPassword(token, novaPassword);
+
+      if (!resultado.success) {
+        return res.status(400).json({ sucesso: false, mensagem: resultado.message });
+      }
+
       return res.status(200).json({
         sucesso: true,
-        mensagem: 'Password redefinida com sucesso. Pode fazer login agora.',
+        mensagem: resultado.message,
       });
     } catch (err: any) {
       return res.status(400).json({ sucesso: false, mensagem: err.message });

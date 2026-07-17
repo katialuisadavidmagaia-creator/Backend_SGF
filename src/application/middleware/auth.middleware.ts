@@ -1,7 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import jwt from 'jsonwebtoken';
-import { temPermissao } from './permissoes.ts';
-import type { Role, Modulo, Accao } from './permissoes.ts';
+import { temPermissao } from './permissoes';
+import type { Role, Modulo, Accao } from './permissoes';
+
 
 const SECRET_KEY = process.env.JWT_SECRET || 'chave_secreta';
 
@@ -26,9 +27,14 @@ export function autenticar(req: Request, res: Response, next: NextFunction) {
     const payload = jwt.verify(token, SECRET_KEY) as {
       id: number;
       email: string;
-      role: Role;
+      role: string;
     };
-    req.utilizador = payload;
+
+    req.utilizador = {
+      ...payload,
+      role: payload.role.toUpperCase() as Role,
+    };
+
     next();
   } catch {
     return res.status(401).json({ sucesso: false, mensagem: 'Token inválido ou expirado.' });
@@ -53,3 +59,4 @@ export function autorizar(modulo: Modulo, accao: Accao) {
     next();
   };
 }
+export default autorizar;
