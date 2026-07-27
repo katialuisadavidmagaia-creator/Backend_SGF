@@ -5,11 +5,13 @@ import type { Role, Modulo, Accao } from './permissoes';
 
 
 const SECRET_KEY = process.env.JWT_SECRET || 'chave_secreta';
-
 declare global {
   namespace Express {
     interface Request {
-      utilizador?: { id: number; email: string; role: Role };
+      utilizador?: {
+        [key: string]: any;
+        id: number;
+      };
     }
   }
 }

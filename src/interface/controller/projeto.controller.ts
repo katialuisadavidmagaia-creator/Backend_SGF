@@ -1,12 +1,45 @@
 import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
+import { FuncionarioService } from '../../../src/application/service/funcionarios';
+
+declare global {
+  namespace Express {
+    interface Request {
+      utilizador?: {
+        id: number;
+        [key: string]: any;
+      };
+    }
+  }
+}
 
 const prisma = new PrismaClient();
 
-export class ProjetoController {
-  async criar(req: Request, res: Response) {
+const funcionarioService = new FuncionarioService();
+
+export class FuncionarioController {
+  async buscarPorId(req: Request, res: Response) {
     try {
-      const { nome, descricao, dataInicio, dataFim } = req.body;
+      const { id } = req.params;
+      const funcionarioId = Number(id);
+
+      if (isNaN(funcionarioId)) {
+        return res.status(400).json({ sucesso: false, mensagem: 'ID inválido.' });
+      }
+
+      const funcionario = await funcionarioService.buscarPorId(funcionarioId);
+
+      return res.json({ sucesso: true, funcionario });
+    } catch (erro: any) {
+      return res.status(404).json({ sucesso: false, mensagem: erro.message });
+    }
+  }
+}
+
+export class ProjetoController {
+async criar(req: Request, res: Response) {
+    try {
+      const { nome, descricao, dataInicio, dataFim, status } = req.body;
 
       if (!nome) {
         return res.status(400).json({ sucesso: false, mensagem: 'Nome do projeto é obrigatório.' });
@@ -16,8 +49,9 @@ export class ProjetoController {
         data: {
           nome,
           descricao,
+          status: status ?? 'EM_ANDAMENTO', 
           dataInicio: dataInicio ? new Date(dataInicio) : new Date(),
-          dataFim: dataFim ? new Date(dataFim) : new Date(),
+          dataFim: dataFim ? new Date(dataFim) : undefined, 
         },
       });
 
@@ -46,43 +80,36 @@ export class ProjetoController {
     }
   }
 
-  // Atribuir funcionário tratando projetoId como String e funcionarioId como Number
   async atribuirFuncionario(req: Request, res: Response) {
     try {
       const { projetoId } = req.params;
       const { funcionarioId, status } = req.body;
 
-      if (!funcionarioId) {
-        return res.status(400).json({ sucesso: false, mensagem: 'funcionarioId é obrigatório.' });
+      const pId = Number(projetoId);
+      const fId = Number(funcionarioId);
+
+      if (!funcionarioId || isNaN(fId) || isNaN(pId)) {
+        return res.status(400).json({ 
+          sucesso: false, 
+          mensagem: 'projetoId e funcionarioId devem ser números válidos.' 
+        });
       }
 
-      // projetoId é mantido como String; funcionarioId é convertido para Number
-      const pId = String(projetoId);
-      const fId = Number(funcionarioId);
       const novoStatus = status ?? 'EM_ANDAMENTO';
 
-      // 1. Procuramos se a associação já existe
       const existe = await prisma.projetoFuncionario.findFirst({
-        where: {
-          projetoId: pId,
-          funcionarioId: fId,
-        },
+        where: { projetoId: pId, funcionarioId: fId },
       });
 
       let atribuicao;
 
       if (existe) {
-        // 2. Se existe, atualizamos
         await prisma.projetoFuncionario.updateMany({
-          where: {
-            projetoId: pId,
-            funcionarioId: fId,
-          },
+          where: { projetoId: pId, funcionarioId: fId },
           data: { status: novoStatus },
         });
         atribuicao = { projetoId: pId, funcionarioId: fId, status: novoStatus };
       } else {
-        // 3. Se não existe, criamos
         atribuicao = await prisma.projetoFuncionario.create({
           data: {
             projetoId: pId,
@@ -99,7 +126,6 @@ export class ProjetoController {
     }
   }
 
-  // Atualizar status tratando projetoId como String e funcionarioId como Number
   async atualizarStatus(req: Request, res: Response) {
     try {
       const { projetoId, funcionarioId } = req.params;
@@ -109,9 +135,12 @@ export class ProjetoController {
         return res.status(400).json({ sucesso: false, mensagem: 'Status inválido.' });
       }
 
-      // projetoId é mantido como String; funcionarioId é convertido para Number
-      const pId = String(projetoId);
+      const pId = Number(projetoId);
       const fId = Number(funcionarioId);
+
+      if (isNaN(pId) || isNaN(fId)) {
+        return res.status(400).json({ sucesso: false, mensagem: 'IDs inválidos.' });
+      }
 
       const resultado = await prisma.projetoFuncionario.updateMany({
         where: {
@@ -134,19 +163,26 @@ export class ProjetoController {
       return res.status(500).json({ sucesso: false, mensagem: 'Erro ao atualizar status.' });
     }
   }
-async listarPorFuncionario(req: Request, res: Response) {
+
+  async listarPorFuncionario(req: Request, res: Response) {
     try {
-      const funcionarioId = req.params.funcionarioId
-        ? Number(req.params.funcionarioId)
-        : req.utilizador?.id;
+      const rawId = req.params.funcionarioId ?? req.utilizador?.id;
+      const fId = Number(rawId);
+
+      if (!rawId || isNaN(fId)) {
+        return res.status(400).json({ 
+          sucesso: false, 
+          mensagem: 'ID do funcionário é obrigatório e deve ser um número válido.' 
+        });
+      }
 
       const atribuicoes = await prisma.projetoFuncionario.findMany({
-        where: { funcionarioId: Number(funcionarioId) },
+        where: { funcionarioId: fId },
         include: { projeto: true },
       });
 
-      const emAndamento = atribuicoes.filter((a) => a.projeto?.status === 'EM_ANDAMENTO');
-      const concluidos = atribuicoes.filter((a) => a.projeto?.status === 'CONCLUIDO');
+      const emAndamento = atribuicoes.filter((a) => a.status === 'EM_ANDAMENTO');
+      const concluidos = atribuicoes.filter((a) => a.status === 'CONCLUIDO');
 
       return res.json({ sucesso: true, emAndamento, concluidos });
     } catch (erro) {

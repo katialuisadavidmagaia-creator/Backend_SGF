@@ -6,7 +6,8 @@ import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import nodemailer from "nodemailer";
 import PDFDocument from "pdfkit";
-import { Prisma, role as RoleEnum } from "@prisma/client"; 
+import { Prisma, Role as RoleEnum } from "@prisma/client";
+import { Role } from "../middleware/permissoes";
 
 if (!process.env.JWT_SECRET) {
   throw new Error("CRITICAL: JWT_SECRET environment variable is missing!");
@@ -14,14 +15,20 @@ if (!process.env.JWT_SECRET) {
 
 const SECRET_KEY = process.env.JWT_SECRET;
 
+
 const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: Number(process.env.SMTP_PORT),
-  secure: Number(process.env.SMTP_PORT) === 465,
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
+    host: process.env.SMTP_HOST,
+    port: Number(process.env.SMTP_PORT),
+    secure: false,
+
+    auth: {
+        user: process.env.SMTP_USER,
+        pass: process.env.SMTP_PASS,
+    },
+
+    tls: {
+        rejectUnauthorized: false,
+    },
 });
 
 interface ServiceResponse<T> {
@@ -31,102 +38,110 @@ interface ServiceResponse<T> {
 }
 
 export interface UpdateFuncionario {
+
   name?: string;
   email?: string;
   phone?: string;
-  birth?: string;
-  role?: RoleEnum; 
-  // departamentoId?: string; 
-  password?: string; 
-  perfil:string,
+  birth?: Date | string;
+  role?: Role | string;
+  password:string;
 }
 
+
+
 export class FuncionarioService {
+
+
+  async buscarPorId(id: number) {
+    const funcionario = await prisma.funcionario.findUnique({
+      where: { id },
+      
+    });
+
+    if (!funcionario) {
+      throw new Error('Funcionário não encontrado');
+    }
+
+    return funcionario;
   
-  async createFuncionario( data: CreateFuncionario, operadorId?: any ): Promise<ServiceResponse<any>> {
+}
+  async createFuncionario(
+    data: CreateFuncionario,
+    operadorId?: any
+  ): Promise<ServiceResponse<any>> {
     try {
       const idDoOperador = Number(operadorId);
-
-      // if (operadorId !== undefined && operadorId !== null && !isNaN(Number(operadorId))) {
-      //   const operadorExiste = await prisma.funcionarios.findUnique({
-      //     where: { 
-      //       id: Number(operadorId) 
-      //     },
-      //   });
-
-      //   if (!operadorExiste) {
-      //     return {
-      //       success: false,
-      //       message: "Operador inválido ou não autorizado para realizar esta ação.",
-      //     };
-      //   }
-      // }
-
-      const emailExists = await prisma.funcionarios.findUnique({
-          where: { email: data.email },
-      });
-
+const emailExists = await prisma.funcionario.findUnique({
+  where: {
+    email: data.email.trim().toLowerCase(),
+  },
+});
+   
       if (emailExists) {
         return { success: false, message: "Este e-mail já está cadastrado." };
       }
 
       if (data.password.length < 8) {
-        return { success: false, message: "A senha deve possuir no mínimo 8 caracteres." };
+        return {
+          success: false,
+          message: "A senha deve possuir no mínimo 8 caracteres.",
+        };
       }
-        
+
       const hashedPassword = await bcrypt.hash(data.password, 10);
 
-      const funcionario = await prisma.funcionarios.create({
-        data: {
-          name: data.name,
-          email: data.email,
-          password: hashedPassword,
-          phone: data.phone,
-          birth: data.birth,
-          role: data.role as RoleEnum,
-          perfil:"USER"
-        },
-      });
+      const funcionario = await prisma.funcionario.create({
+  data: {
+    name: data.name,
+    email: data.email.trim().toLowerCase(),
+    password: hashedPassword,
+    phone: data.phone,
+    birth: data.birth,
+    role: data.role as RoleEnum,
+    perfil: "USER",
+  }, 
+});
 
       const possuiOperadorValido = operadorId && !isNaN(idDoOperador) && idDoOperador > 0;
 
-        await prisma.auditLog.create({
-          data: {
-            funcionario_id: possuiOperadorValido ? idDoOperador : funcionario.id, 
-            acao: "CRIAR_FUNCIONARIO",
-            descricao: possuiOperadorValido 
-              ? `O administrador ID ${idDoOperador} criou o funcionário ${funcionario.name}.`
-              : `O próprio funcionário ${funcionario.name} registou a sua conta.`,
-          },
-        });
+      await prisma.auditLog.create({
+        data: {
+          funcionarioId: possuiOperadorValido ? idDoOperador : funcionario.id,
+          acao: "CRIAR_FUNCIONARIO",
+          descricao: possuiOperadorValido
+            ? `O administrador ID ${idDoOperador} criou o funcionário ${funcionario.name}.`
+            : `O próprio funcionário ${funcionario.name} registou a sua conta.`,
+        },
+      });
 
-        const { password, ...funcionarioSemSenha } = funcionario;
+      const { password, ...funcionarioSemSenha } = funcionario;
 
-        return {
-          success: true,
-          data: funcionarioSemSenha,
-        };
-    } catch (error) {
+      return {
+        success: true,
+        data: funcionarioSemSenha,
+      };
+    } catch (error: any) {
       console.error(error);
       return {
         success: false,
-        message: "Erro interno do servidor.",
+        message: error?.message || "Erro interno do servidor.",
       };
     }
   }
 
   async listAllFuncionarios(): Promise<any> {
     try {
-      const funcionarios = await prisma.funcionarios.findMany({
+      const funcionarios = await prisma.funcionario.findMany({
         select: {
           id: true,
-          name: true,            
+          name: true,
           email: true,
-          phone: true,         
-          birth: true,          
-          role: true,          
+          phone: true,
+          birth: true,
+          role: true,
           ativo: true,
           criado_em: true,
+      
         },
       });
       return funcionarios;
@@ -137,7 +152,7 @@ export class FuncionarioService {
   }
 
   async getFuncionarioById(id: number) {
-    const funcionario = await prisma.funcionarios.findUnique({
+    const funcionario = await prisma.funcionario.findUnique({
       where: { id },
       select: {
         id: true,
@@ -148,7 +163,7 @@ export class FuncionarioService {
         role: true,
         ativo: true,
         criado_em: true,
-        // departamento: true,
+    
       },
     });
 
@@ -165,7 +180,7 @@ export class FuncionarioService {
     operadorId: number
   ): Promise<ServiceResponse<any>> {
     try {
-      const funcionarioOriginal = await prisma.funcionarios.findUnique({
+      const funcionarioOriginal = await prisma.funcionario.findUnique({
         where: { id },
       });
 
@@ -177,7 +192,7 @@ export class FuncionarioService {
       }
 
       if (data.email && data.email !== funcionarioOriginal.email) {
-        const emailExiste = await prisma.funcionarios.findUnique({
+        const emailExiste = await prisma.funcionario.findUnique({
           where: { email: data.email },
         });
 
@@ -189,12 +204,12 @@ export class FuncionarioService {
         }
       }
 
-      const updateData: Prisma.funcionariosUpdateInput = {
+      const updateData: Prisma.FuncionarioUpdateInput = {
         name: data.name,
         email: data.email,
         phone: data.phone,
-        birth: data.birth, 
-        role: data.role,
+        birth: data.birth ? String(data.birth) : undefined,
+        role: data.role as Role,
       };
 
       if (data.password) {
@@ -207,31 +222,14 @@ export class FuncionarioService {
         updateData.password = await bcrypt.hash(data.password, 10);
       }
 
-      // if (data.departamentoId) {
-      //   const departamento = await prisma.departamento.findUnique({
-      //     where: { id: String(data.departamentoId) }, 
-      //   });
-
-      //   if (!departamento) {
-      //     return {
-      //       success: false,
-      //       message: "Departamento não encontrado.",
-      //     };
-      //   }
-        
-      //   updateData.departamento = {
-      //     connect: { id: String(data.departamentoId) }
-      //   };
-      // }
-
-      const funcionarioAtualizado = await prisma.funcionarios.update({
+      const funcionarioAtualizado = await prisma.funcionario.update({
         where: { id },
         data: updateData,
       });
 
       await prisma.auditLog.create({
         data: {
-          funcionario_id: operadorId,
+          funcionarioId: operadorId,
           acao: "ATUALIZAR_FUNCIONARIO",
           descricao: `Atualizou os dados do funcionário ID ${id}.`,
         },
@@ -243,11 +241,11 @@ export class FuncionarioService {
         success: true,
         data: funcionarioSemSenha,
       };
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
       return {
         success: false,
-        message: "Erro interno do servidor.",
+        message: error?.message || "Erro interno do servidor.",
       };
     }
   }
@@ -257,7 +255,7 @@ export class FuncionarioService {
     operadorId: number
   ): Promise<ServiceResponse<null>> {
     try {
-      const funcionario = await prisma.funcionarios.findUnique({
+      const funcionario = await prisma.funcionario.findUnique({
         where: { id },
       });
 
@@ -268,42 +266,54 @@ export class FuncionarioService {
         };
       }
 
-      await prisma.funcionarios.update({
+      await prisma.funcionario.update({
         where: { id },
         data: { ativo: false },
       });
 
       await prisma.auditLog.create({
         data: {
-          funcionario_id: operadorId,
+          funcionarioId: operadorId,
           acao: "DESATIVAR_FUNCIONARIO",
           descricao: `Desativou o funcionário ID ${id}.`,
         },
       });
 
       return { success: true };
-    } catch (error) {
+    } catch (error: any) {
       console.error(error);
       return {
         success: false,
-        message: "Erro ao desativar funcionário.",
+        message: error?.message || "Erro ao desativar funcionário.",
       };
     }
   }
-
-  async login(email: string, password: string) {
-    const funcionario = await prisma.funcionarios.findUnique({
-      where: { email },
+async login(email: string, password: string) {
+  try {
+    const funcionario = await prisma.funcionario.findUnique({
+      where: {
+        email: email.trim().toLowerCase(),
+      },
     });
 
-    if (!funcionario || !funcionario.ativo) {
+    if (!funcionario) {
       return {
         success: false,
         message: "Email ou senha inválidos.",
       };
     }
 
-    const passwordMatch = await bcrypt.compare(password, funcionario.password);
+    if (!funcionario.ativo) {
+      return {
+        success: false,
+        message: "Funcionário desativado.",
+      };
+    }
+
+    const passwordMatch = await bcrypt.compare(
+      password,
+      funcionario.password
+    );
 
     if (!passwordMatch) {
       return {
@@ -320,14 +330,13 @@ export class FuncionarioService {
       },
       SECRET_KEY,
       {
-        expiresIn: "8h",
-        algorithm: "HS256",
+        expiresIn: "1h",
       }
     );
 
     await prisma.auditLog.create({
       data: {
-        funcionario_id: funcionario.id,
+        funcionarioId: funcionario.id,
         acao: "LOGIN",
         descricao: "Utilizador autenticado no sistema.",
       },
@@ -345,10 +354,18 @@ export class FuncionarioService {
         },
       },
     };
-  }
+  } catch (error) {
+    console.error(error);
 
-  async solicitarRecuperacao(email: string) {
-    const funcionario = await prisma.funcionarios.findUnique({
+    return {
+      success: false,
+      message: "Erro interno do servidor.",
+    };
+  }
+}
+
+  async forgotPassword(email: string) {
+    const funcionario = await prisma.funcionario.findUnique({
       where: { email },
     });
 
@@ -362,15 +379,15 @@ export class FuncionarioService {
     const token = crypto.randomBytes(32).toString("hex");
     const expira_em = new Date(Date.now() + 5 * 60 * 1000);
 
-    await prisma.tokens_recuperacao.deleteMany({
-      where: { funcionario_id: funcionario.id },
+    await prisma.tokenRecuperacao.deleteMany({
+      where: { funcionarioId: funcionario.id },
     });
 
-    await prisma.tokens_recuperacao.create({
+    await prisma.tokenRecuperacao.create({
       data: {
-        funcionario_id: funcionario.id,
+        funcionarioId: funcionario.id,
         token,
-        expira_em,
+        expiraEm: expira_em,
       },
     });
 
@@ -393,17 +410,18 @@ export class FuncionarioService {
         success: true,
         message: "E-mail enviado com sucesso.",
       };
-    } catch (error) {
-      console.error(error);
-      return {
-        success: false,
-        message: "Erro ao enviar o e-mail.",
-      };
-    }
+    }catch (error: any) {
+  console.error("Erro ao enviar e-mail:", error);
+
+  return {
+    success: false,
+    message: error.message,
+  };
+}
   }
 
-  async redefinirPassword(token: string, novaPassword: string) {
-    const registro = await prisma.tokens_recuperacao.findUnique({
+  async resetPassword(token: string, novaPassword: string) {
+    const registro = await prisma.tokenRecuperacao.findUnique({
       where: { token },
     });
 
@@ -421,7 +439,7 @@ export class FuncionarioService {
       };
     }
 
-    if (registro.expira_em < new Date()) {
+    if (registro.expiraEm < new Date()) {
       return {
         success: false,
         message: "O link expirou.",
@@ -438,17 +456,17 @@ export class FuncionarioService {
     const hashedPassword = await bcrypt.hash(novaPassword, 10);
 
     await prisma.$transaction([
-      prisma.funcionarios.update({
-        where: { id: registro.funcionario_id },
+      prisma.funcionario.update({
+        where: { id: registro.funcionarioId },
         data: { password: hashedPassword },
       }),
-      prisma.tokens_recuperacao.update({
+      prisma.tokenRecuperacao.update({
         where: { token },
         data: { usado: true },
       }),
       prisma.auditLog.create({
         data: {
-          funcionario_id: registro.funcionario_id,
+          funcionarioId: registro.funcionarioId,
           acao: "PASSWORD_REDEFINIDA",
           descricao: "A password foi redefinida utilizando o token de recuperação.",
         },
@@ -460,44 +478,43 @@ export class FuncionarioService {
       message: "Password redefinida com sucesso.",
     };
   }
-async getPerfil(id: number) {
-  const funcionario = await prisma.funcionarios.findUnique({
-    where: { id },
-    include: {
-      departamento: true,
-      projetos: {
-        include: {
-          projeto: true // Traz os dados reais do projeto (nome, status)
-        }
-      }
+
+  async getPerfil(id: number) {
+    const funcionario = await prisma.funcionario.findUnique({
+      where: { id },
+      include: {
+        departamento: true,
+        projetos: {
+          include: {
+            projeto: true,
+          },
+        },
+      },
+    });
+
+    if (!funcionario || !funcionario.ativo) {
+      return null;
     }
-  });
 
-  if (!funcionario || !funcionario.ativo) {
-    return null;
+    const projetos =
+      funcionario.projetos?.map((pf: any) => pf.projeto).filter(Boolean) || [];
+
+    return {
+      id: funcionario.id,
+      name: funcionario.name,
+      email: funcionario.email,
+      phone: funcionario.phone,
+      birth: funcionario.birth,
+      role: funcionario.role,
+      departamento: "Sem Departamento",
+      projetosConcluidos: projetos.filter((p: any) => p.status === "CONCLUIDO"),
+      projetosEmAndamento: projetos.filter((p: any) => p.status === "EM_ANDAMENTO"),
+    };
   }
-
-  // extrai o objeto projeto de dentro da tabela pivô
-  const projetos = funcionario.projetos?.map((pf: any) => pf.projeto).filter(Boolean) || [];
-
-  return {
-    id: funcionario.id,
-    name: funcionario.name,
-    email: funcionario.email,
-    phone: funcionario.phone,
-    birth: funcionario.birth,
-    role: funcionario.role,
-    departamento: funcionario.departamento?.nome || "Sem Departamento",
-    
-    // o filtro vai funcionar  com a constante  acima
-    projetosConcluidos: projetos.filter((p: any) => p.status === "CONCLUIDO"),
-    projetosEmAndamento: projetos.filter((p: any) => p.status === "EM_ANDAMENTO"),
-  };
-}
 
   async gerarRelatorioPDF(res: Response) {
     try {
-      const funcionarios = await prisma.funcionarios.findMany({
+      const funcionarios = await prisma.funcionario.findMany({
         where: { ativo: true },
         orderBy: { name: "asc" },
         select: {
@@ -511,7 +528,10 @@ async getPerfil(id: number) {
       const doc = new PDFDocument({ margin: 50 });
 
       res.setHeader("Content-Type", "application/pdf");
-      res.setHeader("Content-Disposition", "attachment; filename=relatorio_funcionarios.pdf");
+      res.setHeader(
+        "Content-Disposition",
+        "attachment; filename=relatorio_funcionarios.pdf"
+      );
 
       doc.pipe(res);
 

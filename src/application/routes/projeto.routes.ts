@@ -16,6 +16,3 @@ router.get('/projetos/funcionario/:funcionarioId', autorizar('projetos', 'ver'),
 
 export default router;
 
-// Adicionar no ficheiro principal (index.ts / app.ts):
-//   import projetosRoutes from './interface/routes/projetos.routes';
-//   app.use('/api', projetosRoutes);

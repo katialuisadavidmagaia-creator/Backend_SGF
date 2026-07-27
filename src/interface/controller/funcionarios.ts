@@ -33,21 +33,18 @@ export class FuncionarioController {
     }
   }
 
-async listAllFuncionario(req: Request, res: Response) {
+  async listAllFuncionario(req: Request, res: Response) {
     try {
       const funcionarios = await service.listAllFuncionarios();
       
-       return res.status(200).json({ 
-        success: true, 
+      return res.status(200).json({ 
         sucesso: true, 
         data: funcionarios 
       });
     } catch (err: any) {
       console.error("Erro na rota listAllFuncionario:", err);
       return res.status(500).json({ 
-        success: false, 
         sucesso: false, 
-        message: err.message, 
         mensagem: err.message 
       });
     }
@@ -56,6 +53,11 @@ async listAllFuncionario(req: Request, res: Response) {
   async getFuncionarioById(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
+
+      if (isNaN(id)) {
+        return res.status(400).json({ sucesso: false, mensagem: 'ID do funcionário é inválido.' });
+      }
+
       const funcionario = await service.getFuncionarioById(id);
       if (!funcionario) {
         return res.status(404).json({ sucesso: false, mensagem: 'Funcionário não encontrado.' });
@@ -70,23 +72,23 @@ async listAllFuncionario(req: Request, res: Response) {
     try {
       const userId = (req as any).utilizador?.id;
 
-      if (!userId) {
+      if (!userId || isNaN(Number(userId))) {
         return res.status(401).json({ sucesso: false, mensagem: "Não autorizado. Token ausente ou inválido." });
       }
 
-      const user = await prisma.funcionarios.findUnique({
+      const user = await prisma.funcionario.findUnique({
         where: { id: Number(userId) },
         select: {
           id: true,
-          nome: true,   
+          name: true,   
           email: true,
-          telefone: true, 
+          phone: true, 
           role: true,
         }
       });
 
       if (!user) {
-        return res.status(404).json({ sucesso: false, mensagem: "Usuário não encontrado" });
+        return res.status(404).json({ sucesso: false, mensagem: "Usuário não encontrado." });
       }
 
       return res.status(200).json({ sucesso: true, data: user });
@@ -100,20 +102,28 @@ async listAllFuncionario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
       
+      if (isNaN(id)) {
+        return res.status(400).json({ sucesso: false, mensagem: 'ID do funcionário é inválido.' });
+      }
+
       const operadorId = (req as any).utilizador?.id 
         ? Number((req as any).utilizador.id) 
         : undefined;
 
-      const { name, email, phone, birth, role, departamentoId } = req.body;
+      const { name, email, phone, birth, role } = req.body;
 
-      const resultado = await service.updateFuncionario(
-        id,
-        {
-          name, email, phone, birth, role,
-          perfil: ''
-        },
-        operadorId as number
-      );
+     const resultado = await service.updateFuncionario(
+  id,
+  {
+    name,
+    email,
+    phone,
+    birth,
+    role,
+    password: ''
+  },
+  operadorId as number
+);
 
       if (!resultado.success) {
         return res.status(400).json({ sucesso: false, mensagem: resultado.message });
@@ -129,6 +139,10 @@ async listAllFuncionario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
       
+      if (isNaN(id)) {
+        return res.status(400).json({ sucesso: false, mensagem: 'ID do funcionário é inválido.' });
+      }
+
       const operadorId = (req as any).utilizador?.id 
         ? Number((req as any).utilizador.id) 
         : undefined;
@@ -166,14 +180,14 @@ async listAllFuncionario(req: Request, res: Response) {
     }
   }
 
-  async solicitarRecuperacao(req: Request, res: Response) {
+  async forgotPassword(req: Request, res: Response) {
     try {
       const { email } = req.body;
       if (!email) {
         return res.status(400).json({ sucesso: false, mensagem: 'O email é obrigatório.' });
       }
 
-      const resultado = await service.solicitarRecuperacao(email);
+      const resultado = await service.forgotPassword(email);
       return res.status(200).json({
         sucesso: resultado.success,
         mensagem: resultado.success
@@ -185,7 +199,7 @@ async listAllFuncionario(req: Request, res: Response) {
     }
   }
 
-  async redefinirPassword(req: Request, res: Response) {
+  async resetPassword(req: Request, res: Response) {
     try {
       const { token, novaPassword } = req.body;
       if (!token || !novaPassword) {
@@ -195,7 +209,7 @@ async listAllFuncionario(req: Request, res: Response) {
         return res.status(400).json({ sucesso: false, mensagem: 'A password deve ter pelo menos 8 caracteres.' });
       }
 
-      const resultado = await service.redefinirPassword(token, novaPassword);
+      const resultado = await service.resetPassword(token, novaPassword);
 
       if (!resultado.success) {
         return res.status(400).json({ sucesso: false, mensagem: resultado.message });
@@ -203,7 +217,7 @@ async listAllFuncionario(req: Request, res: Response) {
 
       return res.status(200).json({
         sucesso: true,
-        mensagem: resultado.message,
+        mensagem: resultado.message, 
       });
     } catch (err: any) {
       return res.status(400).json({ sucesso: false, mensagem: err.message });
