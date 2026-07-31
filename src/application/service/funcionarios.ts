@@ -7,7 +7,7 @@ import crypto from "crypto";
 import nodemailer from "nodemailer";
 import PDFDocument from "pdfkit";
 import { Prisma, Role as RoleEnum } from "@prisma/client";
-import { Role } from "../middleware/permissoes";
+
 
 if (!process.env.JWT_SECRET) {
   throw new Error("CRITICAL: JWT_SECRET environment variable is missing!");
@@ -43,8 +43,8 @@ export interface UpdateFuncionario {
   email?: string;
   phone?: string;
   birth?: Date | string;
-  role?: Role | string;
-  password:string;
+  role?: RoleEnum | string;
+  password?:string;
 }
 
 
@@ -70,7 +70,7 @@ export class FuncionarioService {
     operadorId?: any
   ): Promise<ServiceResponse<any>> {
     try {
-      const idDoOperador = Number(operadorId);
+     const idDoOperador = operadorId ? Number(operadorId) : null;
 const emailExists = await prisma.funcionario.findUnique({
   where: {
     email: data.email.trim().toLowerCase(),
@@ -97,14 +97,14 @@ const emailExists = await prisma.funcionario.findUnique({
     password: hashedPassword,
     phone: data.phone,
     birth: data.birth,
-    role: data.role as RoleEnum,
     perfil: "USER",
   }, 
 });
 
-      const possuiOperadorValido = operadorId && !isNaN(idDoOperador) && idDoOperador > 0;
-
-      await prisma.auditLog.create({
+const possuiOperadorValido =
+  idDoOperador !== null &&
+  !isNaN(idDoOperador) &&
+  idDoOperador > 0;      await prisma.auditLog.create({
         data: {
           funcionarioId: possuiOperadorValido ? idDoOperador : funcionario.id,
           acao: "CRIAR_FUNCIONARIO",
@@ -209,7 +209,8 @@ const emailExists = await prisma.funcionario.findUnique({
         email: data.email,
         phone: data.phone,
         birth: data.birth ? String(data.birth) : undefined,
-        role: data.role as Role,
+   // ✅ Como deve ficar:
+role: data.role ? (data.role as RoleEnum) : undefined,
       };
 
       if (data.password) {

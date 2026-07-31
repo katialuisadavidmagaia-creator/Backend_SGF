@@ -1,60 +1,40 @@
-import { Request, Response, NextFunction } from 'express';
-
-
-export type Role = 'ADMIN' | 'RH' | 'FUNCIONARIO';
+import { Role } from '@prisma/client';
 
 export type Modulo =
-  | 'funcionarios'
-  | 'relatorios'
-  | 'exportacoes'
-  | 'utilizadores'
   | 'departamentos'
-  | 'projetos';
+  | 'projetos'
+  | 'relatorios'
+  | 'funcionarios'
+  | 'utilizadores'
+  | 'exportacoes';
 
-export type Accao = 'ver' | 'criar' | 'editar' | 'eliminar';
+export type Accao = 'listar' | 'criar' | 'editar' | 'eliminar' | 'ver';
 
-export const permissoes: Record<Modulo, Record<Accao, Role[]>> = {
-  funcionarios: {
-    ver:      ['ADMIN', 'RH', 'FUNCIONARIO'],
-    criar:    ['ADMIN', 'RH'],
-    editar:   ['ADMIN', 'RH'],
-    eliminar: ['ADMIN'],
+// Matriz de permissões: role -> modulo -> acções permitidas
+const permissoes: Record<Role, Partial<Record<Modulo, Accao[]>>> = {
+  ADMIN: {
+    departamentos: ['listar', 'criar', 'editar', 'eliminar'],
+    projetos: ['listar', 'criar', 'editar', 'eliminar', 'ver'],
+    relatorios: ['listar', 'criar', 'editar', 'eliminar'],
+    funcionarios: ['listar', 'criar', 'editar', 'eliminar'],
+    utilizadores: ['listar', 'criar', 'editar', 'eliminar'],
+    exportacoes: ['listar', 'criar'],
   },
-  relatorios: {
-    ver:      ['ADMIN', 'RH', 'FUNCIONARIO'],
-    criar:    ['ADMIN', 'RH'],
-    editar:   ['ADMIN'],
-    eliminar: ['ADMIN'],
+  RH: {
+    departamentos: ['listar', 'criar', 'editar'],
+    projetos: ['listar', 'criar', 'editar', 'ver'],
+    relatorios: ['listar', 'criar'],
+    funcionarios: ['listar', 'criar', 'editar'],
+    exportacoes: ['listar', 'criar'],
   },
-  exportacoes: {
-    ver:      ['ADMIN', 'RH'],
-    criar:    ['ADMIN', 'RH'],
-    editar:   ['ADMIN'],
-    eliminar: ['ADMIN'],
-  },
-  utilizadores: {
-    ver:      ['ADMIN'],
-    criar:    ['ADMIN'],
-    editar:   ['ADMIN'],
-    eliminar: ['ADMIN'],
-  },
-  departamentos: {
-    ver:      ['ADMIN', 'RH', 'FUNCIONARIO'],
-    criar:    ['ADMIN', 'RH'],
-    editar:   ['ADMIN', 'RH'],
-    eliminar: ['ADMIN'],
-  },
-  projetos: {
-    ver:      ['ADMIN', 'RH', 'FUNCIONARIO'],
-    criar:    ['ADMIN', 'RH'],
-    editar:   ['ADMIN', 'RH'],
-    eliminar: ['ADMIN'],
+  FUNCIONARIO: {
+    departamentos: ['listar'],
+    projetos: ['listar', 'ver'],
+    relatorios: ['listar', 'criar'],
+    funcionarios: ['listar'],
   },
 };
 
-
-export function temPermissao(role: Role | string, modulo: Modulo, accao: Accao): boolean {
-  const roleNormalizada = String(role).toUpperCase() as Role;
-  return permissoes[modulo]?.[accao]?.includes(roleNormalizada) ?? false;
+export function temPermissao(role: Role, modulo: Modulo, accao: Accao): boolean {
+  return permissoes[role]?.[modulo]?.includes(accao) ?? false;
 }
-

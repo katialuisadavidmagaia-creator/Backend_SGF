@@ -1,51 +1,93 @@
-import { prisma } from "../../config/database";
+import { prisma } from '../../config/database';
+import { NotFoundError } from '../../shared/exceptions';
+import { StatusProjeto } from '@prisma/client';
+import { CriarProjetoInput, ActualizarProjetoInput } from '../../../prisma/projeto.schema';
 
-export class ProjetoService {
-  async listar() {
-    return prisma.projeto.findMany({
-      include: { funcionarios: { include: { funcionario: true } } }
-    });
+export async function listarProjetos() {
+  return prisma.projeto.findMany({
+    include: { funcionarios: { include: { funcionario: true } } },
+    orderBy: { criadoEm: 'desc' },
+  });
+}
+
+export async function obterProjetoPorId(id: number) {
+  const projeto = await prisma.projeto.findUnique({
+    where: { id },
+    include: { funcionarios: { include: { funcionario: true } } },
+  });
+  if (!projeto) throw new NotFoundError('Projeto', id);
+  return projeto;
+}
+
+export async function listarProjetosPorFuncionario(funcionarioId: number) {
+  return prisma.projetoFuncionario.findMany({
+    where: { funcionarioId },
+    include: { projeto: true },
+  });
+}
+
+export async function criarProjeto(dados: CriarProjetoInput) {
+  const funcionarios = await prisma.funcionario.findMany({
+    where: { id: { in: dados.funcionariosIds } },
+  });
+  if (funcionarios.length !== dados.funcionariosIds.length) {
+    throw new NotFoundError('Um ou mais funcionários');
   }
 
-  async buscarPorId(id: string) {
-    return prisma.projeto.findUnique({
-      where: { id },
-      include: { funcionarios: { include: { funcionario: true } }, relatorio: true }
-    });
-  }
+  return prisma.projeto.create({
+    data: {
+      nome: dados.nome,
+      descricao: dados.descricao,
+      dataInicio: dados.dataInicio,
+      dataFim: dados.dataFim,
+      status: dados.status,
+      funcionarios: {
+        create: dados.funcionariosIds.map((funcionarioId) => ({ funcionarioId })),
+      },
+    },
+    include: { funcionarios: { include: { funcionario: true } } },
+  });
+}
 
-  async criar(dados: {
-    nome: string;
-    descricao?: string;
-    dataInicio: Date;
-    funcionariosIds: number[];
-  }) {
-    return prisma.projeto.create({
-      data: {
-        nome: dados.nome,
-        descricao: dados.descricao,
-        dataInicio: dados.dataInicio,
-        funcionarios: {
-          create: dados.funcionariosIds.map(id => ({ funcionarioId: id }))
-        }
-      }
-    });
-  }
+export async function atribuirFuncionario(projetoId: number, funcionarioId: number) {
+  await obterProjetoPorId(projetoId);
 
-  async concluir(id: string) {
-    return prisma.projeto.update({
-      where: { id },
-      data: { status: 'CONCLUIDO', dataFim: new Date() }
-    });
-  }
+  const funcionario = await prisma.funcionario.findUnique({ where: { id: funcionarioId } });
+  if (!funcionario) throw new NotFoundError('Funcionário', funcionarioId);
 
-  async adicionarFuncionario(projetoId: string, funcionarioId: number) {
-    return prisma.projetoFuncionario.create({ data: { projetoId, funcionarioId } });
-  }
+  return prisma.projetoFuncionario.upsert({
+    where: { projetoId_funcionarioId: { projetoId, funcionarioId } },
+    create: { projetoId, funcionarioId },
+    update: {},
+    include: { projeto: true, funcionario: true },
+  });
+}
 
-  async removerFuncionario(projetoId: string, funcionarioId: number) {
-    return prisma.projetoFuncionario.delete({
-      where: { funcionarioId_projetoId: { funcionarioId, projetoId } }
-    });
-  }
+export async function atualizarStatusFuncionario(
+  projetoId: number,
+  funcionarioId: number,
+  status: StatusProjeto
+) {
+  const registo = await prisma.projetoFuncionario.findUnique({
+    where: { projetoId_funcionarioId: { projetoId, funcionarioId } },
+  });
+  if (!registo) throw new NotFoundError('Atribuição de funcionário ao projeto');
+
+  return prisma.projetoFuncionario.update({
+    where: { projetoId_funcionarioId: { projetoId, funcionarioId } },
+    data: { status },
+  });
+}
+
+export async function actualizarProjeto(id: number, dados: ActualizarProjetoInput) {
+  await obterProjetoPorId(id);
+
+  return prisma.projeto.update({ where: { id }, data: dados });
+}
+
+export async function eliminarProjeto(id: number) {
+  await obterProjetoPorId(id);
+
+  await prisma.projetoFuncionario.deleteMany({ where: { projetoId: id } });
+  return prisma.projeto.delete({ where: { id } });
 }

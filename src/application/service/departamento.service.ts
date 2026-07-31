@@ -1,29 +1,32 @@
-import { prisma } from "../../config/database";
+import { prisma } from '../../config/database';
+import { ConflictError, NotFoundError } from '../../shared/exceptions';
+import { CriarDepartamentoInput, ActualizarDepartamentoInput } from '../../../prisma/departamento.schema';
 
-export class DepartamentoService {
+export async function listarDepartamentos() {
+  return prisma.departamento.findMany({ orderBy: { nome: 'asc' } });
+}
 
-  async listar() {
-    return prisma.departamento.findMany({
-      include: { _count: { select: { funcionarios: true } } }
-    });
-  }
+export async function obterDepartamentoPorId(id: string) {
+  const departamento = await prisma.departamento.findUnique({ where: { id } });
+  if (!departamento) throw new NotFoundError('Departamento', id);
+  return departamento;
+}
 
-  async criar(nome: string) {
-    return prisma.departamento.create({ data: { nome } });
-  }
+export async function criarDepartamento(dados: CriarDepartamentoInput) {
+  const existente = await prisma.departamento.findUnique({ where: { nome: dados.nome } });
+  if (existente) throw new ConflictError(`Já existe um departamento chamado "${dados.nome}"`);
 
-  async atualizar(id: string, nome: string) {
-    return prisma.departamento.update({ where: { id }, data: { nome } });
-  }
+  return prisma.departamento.create({ data: dados });
+}
 
-  async remover(id: string) {
-    return prisma.departamento.delete({ where: { id } });
-  }
+export async function actualizarDepartamento(id: string, dados: ActualizarDepartamentoInput) {
+  await obterDepartamentoPorId(id);
 
-  async buscarPorId(id: string) {
-    return prisma.departamento.findUnique({
-      where: { id },
-      include: { funcionarios: true }
-    });
-  }
+  return prisma.departamento.update({ where: { id }, data: dados });
+}
+
+export async function eliminarDepartamento(id: string) {
+  await obterDepartamentoPorId(id);
+
+  return prisma.departamento.delete({ where: { id } });
 }

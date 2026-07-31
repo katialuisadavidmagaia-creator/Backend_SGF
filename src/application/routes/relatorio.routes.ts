@@ -1,59 +1,44 @@
 import { Router } from 'express';
 import multer from 'multer';
-import path from 'path';
-import fs from 'fs';
-import { RelatorioController } from '../../interface/controller/relatorio.controller';
-import { autenticar, autorizar } from '../middleware/auth.middleware';
-
-const router = Router();
-const controller = new RelatorioController();
-
-const pastaDestino = path.resolve('uploads/relatorios');
-if (!fs.existsSync(pastaDestino)) {
-  fs.mkdirSync(pastaDestino, { recursive: true });
-}
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, pastaDestino),
-  filename: (req, file, cb) => {
-    const nomeUnico = `${Date.now()}-${file.originalname}`;
-    cb(null, nomeUnico);
-  },
-});
+import { validate } from '../middleware/validate';
+import { autorizar } from '../middleware/autorizar';
+import { criarRelatorioSchema, idParamSchema } from '../../../prisma/relatorio.schema';
+import * as relatorioController from '../../interface/controller/relatorio.controller';
 
 const upload = multer({
-  storage,
+  dest: 'uploads/relatorios/',
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
   fileFilter: (req, file, cb) => {
-    const tiposPermitidos = ['.pdf', '.doc', '.docx'];
-    const ext = path.extname(file.originalname).toLowerCase();
-    if (tiposPermitidos.includes(ext)) cb(null, true);
-    else cb(new Error('Tipo de ficheiro não permitido. Use PDF ou Word.'));
+    const permitidos = ['application/pdf', 'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+    cb(null, permitidos.includes(file.mimetype));
   },
 });
 
-router.use(autenticar);
+const router = Router();
+
+router.get('/', autorizar('relatorios', 'listar'), relatorioController.listar);
+
+router.get(
+  '/:id',
+  autorizar('relatorios', 'listar'),
+  validate(idParamSchema, 'params'),
+  relatorioController.obterPorId
+);
 
 router.post(
-  '/relatorios',
+  '/',
   autorizar('relatorios', 'criar'),
   upload.single('arquivo'),
-  controller.upload.bind(controller)
+  validate(criarRelatorioSchema),
+  relatorioController.criar
 );
-router.get('/relatorios/meus', autorizar('relatorios', 'ver'), controller.listarPorFuncionario.bind(controller));
-router.get('/relatorios/funcionario/:funcionarioId', autorizar('relatorios', 'ver'), controller.listarPorFuncionario.bind(controller));
-router.get('/relatorios/:id/download', autorizar('relatorios', 'ver'), controller.download.bind(controller));
-router.delete('/relatorios/:id', autorizar('relatorios', 'eliminar'), controller.eliminar.bind(controller));
+
+router.delete(
+  '/:id',
+  autorizar('relatorios', 'eliminar'),
+  validate(idParamSchema, 'params'),
+  relatorioController.eliminar
+);
 
 export default router;
-
-// Adicionar no ficheiro principal (index.ts / app.ts):
-//   import relatoriosRoutes from './interface/routes/relatorios.routes';
-//   app.use('/api', relatoriosRoutes);
-//
-// Instalar dependências:
-//   npm install multer
-//   npm install --save-dev @types/multer
-//
-// Adicionar ao .gitignore:
-//   uploads/

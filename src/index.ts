@@ -1,36 +1,81 @@
 import express from 'express';
-import cors    from 'cors';
-import dotenv  from 'dotenv';
+import cors from 'cors';
+import dotenv from 'dotenv';
+
 import router from './application/routes/api';
-const app = express();
+import departamentoRoutes from './application/routes/departamento.routes';
+import projetoRoutes from './application/routes/projeto.routes';
+import relatorioRoutes from './application/routes/relatorio.routes';
+
+import { errorHandler } from './application/middleware/errorHandler';
+
 dotenv.config();
 
-const corsOptions = {
-    allowedHeaders: ["Content-Type", "Authorization"],
-    methods: ["GET", "POST", "PUT", "DELETE", "PATCH"],
-    origin: "*"
-}
+const app = express();
 
-app.set("trust proxy", 1);
-app.use(cors(corsOptions));
+
+// CORS
+app.use(
+  cors({
+    origin: '*',
+    methods: [
+      'GET',
+      'POST',
+      'PUT',
+      'DELETE',
+      'PATCH'
+    ],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization'
+    ],
+  })
+);
+
+
+app.set('trust proxy', 1);
+
+
+// Middlewares
 app.use(express.json());
 
-app.use("/api", router)
 
-app.get("/health", (req, res) => {
-    res.status(200).json({
-        status: "OK",
-    })
-})
- 
+// Routes
 
-const PORT = process.env.PORT ?? "4003";
+// Auth + Funcionarios routes
+app.use('/api', router);
+
+
+// Other modules
+app.use('/api/departamentos', departamentoRoutes);
+app.use('/api/projetos', projetoRoutes);
+app.use('/api/relatorios', relatorioRoutes);
+
+
+// Health check
+app.get('/health', (req, res) => {
+  res.status(200).json({
+    status: 'OK',
+  });
+});
+
+
+// Error handler (must be last)
+app.use(errorHandler);
+
+
+
+const PORT = process.env.PORT || 4003;
+
+
 const server = app.listen(PORT, () => {
-    console.log(`APP listening on port: ${PORT}`);
-    console.log(`Health check: http://localhost:${PORT}/health`);
-    console.log(`URL: http://localhost:${PORT}/`)
-})
+  console.log(`APP listening on port: ${PORT}`);
+  console.log(`Health: http://localhost:${PORT}/health`);
+  console.log(`API: http://localhost:${PORT}/api`);
+});
+
 
 server.timeout = 120000;
 
-export { app }
+
+export { app };

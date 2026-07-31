@@ -15,40 +15,71 @@ export class FuncionarioController {
     }
   }
 
-  async createFuncionario(req: Request, res: Response) {
-    try {
-      const operadorId = (req as any).utilizador?.id 
-        ? Number((req as any).utilizador.id) 
-        : undefined;
+ async createFuncionario(req: Request, res: Response) {
+  try {
+    const { name, email, password, confirmPassword, phone, birth } = req.body;
 
-      const resultado = await service.createFuncionario(req.body, operadorId);
-
-      if (!resultado.success) {
-        return res.status(400).json({ sucesso: false, mensagem: resultado.message });
-      }
-
-      return res.status(201).json({ sucesso: true, data: resultado.data });
-    } catch (err: any) {
-      return res.status(400).json({ sucesso: false, mensagem: err.message });
+    if (!name || !email || !password) {
+      return res.status(400).json({
+        sucesso: false,
+        mensagem: 'Nome, email e password são obrigatórios.',
+      });
     }
-  }
 
+    if (confirmPassword && password !== confirmPassword) {
+      return res.status(400).json({
+        sucesso: false,
+        mensagem: 'As senhas não coincidem.',
+      });
+    }
+
+    // Cadastro público: não precisa de token
+    const resultado = await service.createFuncionario({
+      name,
+      email,
+      password,
+      phone,
+      birth,
+    });
+
+    if (!resultado.success) {
+      return res.status(400).json({
+        sucesso: false,
+        mensagem: resultado.message,
+      });
+    }
+
+    return res.status(201).json({
+      sucesso: true,
+      mensagem: 'Funcionário criado com sucesso.',
+      data: resultado.data,
+    });
+
+  } catch (err: any) {
+    console.error('Erro ao criar funcionário:', err);
+
+    return res.status(500).json({
+      sucesso: false,
+      mensagem: err.message,
+    });
+  }
+}
   async listAllFuncionario(req: Request, res: Response) {
     try {
       const funcionarios = await service.listAllFuncionarios();
-      
-      return res.status(200).json({ 
-        sucesso: true, 
-        data: funcionarios 
+
+      return res.status(200).json({
+        sucesso: true,
+        data: funcionarios,
       });
     } catch (err: any) {
-      console.error("Erro na rota listAllFuncionario:", err);
-      return res.status(500).json({ 
-        sucesso: false, 
-        mensagem: err.message 
+      console.error('Erro na rota listAllFuncionario:', err);
+      return res.status(500).json({
+        sucesso: false,
+        mensagem: err.message,
       });
     }
-  }   
+  }
 
   async getFuncionarioById(req: Request, res: Response) {
     try {
@@ -67,63 +98,76 @@ export class FuncionarioController {
       return res.status(500).json({ sucesso: false, mensagem: err.message });
     }
   }
+async getProfile(req: Request, res: Response) {
+  try {
+    const userId = (req as any).utilizador?.id;
 
-  async getProfile(req: Request, res: Response) {
-    try {
-      const userId = (req as any).utilizador?.id;
-
-      if (!userId || isNaN(Number(userId))) {
-        return res.status(401).json({ sucesso: false, mensagem: "Não autorizado. Token ausente ou inválido." });
-      }
-
-      const user = await prisma.funcionario.findUnique({
-        where: { id: Number(userId) },
-        select: {
-          id: true,
-          name: true,   
-          email: true,
-          phone: true, 
-          role: true,
-        }
+    if (!userId || isNaN(Number(userId))) {
+      return res.status(401).json({
+        sucesso: false,
+        mensagem: 'Não autorizado. Token ausente ou inválido.',
       });
-
-      if (!user) {
-        return res.status(404).json({ sucesso: false, mensagem: "Usuário não encontrado." });
-      }
-
-      return res.status(200).json({ sucesso: true, data: user });
-    } catch (error: any) {
-      console.error("Erro ao buscar perfil:", error);
-      return res.status(500).json({ sucesso: false, mensagem: error.message });
     }
+
+    const user = await prisma.funcionario.findUnique({
+      where: { id: Number(userId) },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        phone: true,
+        role: true,
+      },
+    });
+
+    if (!user) {
+      return res.status(404).json({
+        sucesso: false,
+        mensagem: 'Usuário não encontrado.',
+      });
+    }
+
+    return res.status(200).json({
+      sucesso: true,
+      data: user,
+    });
+  } catch (error: any) {
+    console.error('Erro ao buscar perfil:', error);
+
+    return res.status(500).json({
+      sucesso: false,
+      mensagem: error.message,
+    });
   }
+}
 
   async updateFuncionario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
-      
+
       if (isNaN(id)) {
         return res.status(400).json({ sucesso: false, mensagem: 'ID do funcionário é inválido.' });
       }
 
-      const operadorId = (req as any).utilizador?.id 
-        ? Number((req as any).utilizador.id) 
-        : undefined;
+ const operadorId = (req as any).utilizador?.id;
 
-      const { name, email, phone, birth, role } = req.body;
+      const { name, email, phone, birth, role, password } = req.body;
 
-     const resultado = await service.updateFuncionario(
-  id,
-  {
-    name,
-    email,
-    phone,
-    birth,
-    role,
-    password: ''
-  },
-  operadorId as number
-);
+      // apenas os campos realmente enviados.
+      // NUNCA envia password vazia — evita apagar a password existente sem querer.
+      const dadosAtualizacao: Record<string, any> = {};
+      if (name !== undefined) dadosAtualizacao.name = name;
+      if (email !== undefined) dadosAtualizacao.email = email;
+      if (phone !== undefined) dadosAtualizacao.phone = phone;
+      if (birth !== undefined) dadosAtualizacao.birth = birth;
+      if (role !== undefined) dadosAtualizacao.role = role;
+      if (password) dadosAtualizacao.password = password; 
+
+      const resultado = await service.updateFuncionario(
+        id,
+        dadosAtualizacao,
+        operadorId as number
+      );
 
       if (!resultado.success) {
         return res.status(400).json({ sucesso: false, mensagem: resultado.message });
@@ -138,14 +182,12 @@ export class FuncionarioController {
   async deleteFuncionario(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
-      
+
       if (isNaN(id)) {
         return res.status(400).json({ sucesso: false, mensagem: 'ID do funcionário é inválido.' });
       }
 
-      const operadorId = (req as any).utilizador?.id 
-        ? Number((req as any).utilizador.id) 
-        : undefined;
+     const operadorId = (req as any).utilizador?.id;
 
       const resultado = await service.deleteFuncionario(id, operadorId as number);
 
@@ -217,7 +259,7 @@ export class FuncionarioController {
 
       return res.status(200).json({
         sucesso: true,
-        mensagem: resultado.message, 
+        mensagem: resultado.message,
       });
     } catch (err: any) {
       return res.status(400).json({ sucesso: false, mensagem: err.message });

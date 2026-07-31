@@ -1,54 +1,43 @@
-import { prisma } from "../../config/database";
-import { Response } from 'express';
-import PDFDocument from 'pdfkit';
+import { prisma } from '../../config/database';
+import { NotFoundError } from '../../shared/exceptions';
+import { CriarRelatorioInput } from '../../../prisma/relatorio.schema';
 
-export class RelatorioService {
-  async criar(projetoId: string, conteudo: string) {
-    return prisma.relatorio.upsert({
-      where: { projetoId },
-      update: { conteudo },
-      create: { projetoId, conteudo }
-    });
-  }
+export async function listarRelatorios() {
+  return prisma.relatorio.findMany({
+    include: { funcionario: { select: { id: true, name: true, email: true } } },
+    orderBy: { criadoEm: 'desc' },
+  });
+}
 
-  async buscarPorProjeto(projetoId: string) {
-    return prisma.relatorio.findUnique({
-      where: { projetoId },
-      include: { projeto: true }
-    });
-  }
+export async function obterRelatorioPorId(id: number) {
+  const relatorio = await prisma.relatorio.findUnique({
+    where: { id },
+    include: { funcionario: { select: { id: true, name: true, email: true } } },
+  });
+  if (!relatorio) throw new NotFoundError('Relatório', id);
+  return relatorio;
+}
 
-  async gerarPDF(projetoId: string, res: Response) {
-    const relatorio = await this.buscarPorProjeto(projetoId);
-    if (!relatorio) {
-      res.status(404).json({ sucesso: false, mensagem: 'Relatório não encontrado.' });
-      return;
-    }
+export async function criarRelatorio(
+  dados: CriarRelatorioInput,
+  arquivo: { caminho: string; nomeOriginal: string }
+) {
+  const funcionario = await prisma.funcionario.findUnique({ where: { id: dados.funcionarioId } });
+  if (!funcionario) throw new NotFoundError('Funcionário', dados.funcionarioId);
 
-    const doc = new PDFDocument({ margin: 50 });
-    res.setHeader('Content-Type', 'application/pdf');
-    res.setHeader('Content-Disposition', `attachment; filename=relatorio-${relatorio.projeto.nome}.pdf`);
-    doc.pipe(res);
+  return prisma.relatorio.create({
+    data: {
+      titulo: dados.titulo,
+      descricao: dados.descricao,
+      funcionarioId: dados.funcionarioId,
+      caminhoArquivo: arquivo.caminho,
+      nomeArquivo: arquivo.nomeOriginal,
+    },
+  });
+}
 
-    doc.font('Helvetica-Bold').fontSize(20).text('Relatório de Projeto', { align: 'center' });
-    doc.moveDown();
-    doc.font('Helvetica-Bold').fontSize(14).text(`Projeto: ${relatorio.projeto.nome}`);
-    doc.font('Helvetica').fontSize(10).fillColor('#555555')
-      .text(`Início: ${relatorio.projeto.dataInicio.toLocaleDateString('pt-PT')}`);
-    if (relatorio.projeto.dataFim) {
-      doc.text(`Conclusão: ${relatorio.projeto.dataFim.toLocaleDateString('pt-PT')}`);
-    }
-    doc.fillColor('#000000').moveDown();
+export async function eliminarRelatorio(id: number) {
+  await obterRelatorioPorId(id);
 
-    if (relatorio.projeto.descricao) {
-      doc.fontSize(11).text(relatorio.projeto.descricao, { align: 'justify' });
-      doc.moveDown();
-    }
-
-    doc.font('Helvetica-Bold').fontSize(13).text('Detalhes', { underline: true });
-    doc.moveDown(0.5);
-    doc.font('Helvetica').fontSize(11).text(relatorio.conteudo, { align: 'justify' });
-
-    doc.end();
-  }
+  return prisma.relatorio.delete({ where: { id } });
 }

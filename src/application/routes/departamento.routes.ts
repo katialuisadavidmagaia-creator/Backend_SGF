@@ -1,36 +1,44 @@
 import { Router } from 'express';
-import { DepartamentoController } from '../../interface/controller/departamento.controller';
-import { autenticar, autorizar } from '../middleware/auth.middleware'; 
+import { validate } from '../middleware/validate';
+import { autorizar } from '../../application/middleware/autorizar';
+import {
+  criarDepartamentoSchema,
+  actualizarDepartamentoSchema,
+  departamentoIdSchema,
+} from '../../../prisma/departamento.schema';
+import * as departamentoController from '../../interface/controller/departamento.controller';
 
 const router = Router();
-const controller = new DepartamentoController();
 
-router.use(autenticar);
+router.get('/', autorizar('departamentos', 'listar'), departamentoController.listar);
 
 router.get(
-  "/departamentos",
-  autorizar("departamentos", "ver"),
-  controller.listar.bind(controller),
+  '/:id',
+  autorizar('departamentos', 'listar'),
+  validate(departamentoIdSchema, 'params'),
+  departamentoController.obterPorId
 );
-router.get(
-  "/departamentos/:id",
-  autorizar("departamentos", "ver"),
-  controller.buscarPorId.bind(controller),
-);
+
 router.post(
-  "/departamentos",
-  autorizar("departamentos", "criar"),
-  controller.criar.bind(controller),
+  '/',
+  autorizar('departamentos', 'criar'),
+  validate(criarDepartamentoSchema),
+  departamentoController.criar
 );
+
 router.put(
-  "/departamentos/:id",
-  autorizar("departamentos", "editar"),
-  controller.atualizar.bind(controller),
+  '/:id',
+  autorizar('departamentos', 'editar'),
+  validate(departamentoIdSchema, 'params'),
+  validate(actualizarDepartamentoSchema),
+  departamentoController.actualizar
 );
+
 router.delete(
-  "/departamentos/:id",
-  autorizar("departamentos", "eliminar"),
-  controller.remover.bind(controller),
+  '/:id',
+  autorizar('departamentos', 'eliminar'),
+  validate(departamentoIdSchema, 'params'),
+  departamentoController.eliminar
 );
 
 export default router;
