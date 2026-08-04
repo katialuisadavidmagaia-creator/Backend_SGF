@@ -140,44 +140,63 @@ async getProfile(req: Request, res: Response) {
     });
   }
 }
+async updateFuncionario(req: Request, res: Response) {
+  try {
+    const id = Number(req.params.id);
 
-  async updateFuncionario(req: Request, res: Response) {
-    try {
-      const id = Number(req.params.id);
-
-      if (isNaN(id)) {
-        return res.status(400).json({ sucesso: false, mensagem: 'ID do funcionário é inválido.' });
-      }
-
- const operadorId = (req as any).utilizador?.id;
-
-      const { name, email, phone, birth, role, password } = req.body;
-
-      // apenas os campos realmente enviados.
-      // NUNCA envia password vazia — evita apagar a password existente sem querer.
-      const dadosAtualizacao: Record<string, any> = {};
-      if (name !== undefined) dadosAtualizacao.name = name;
-      if (email !== undefined) dadosAtualizacao.email = email;
-      if (phone !== undefined) dadosAtualizacao.phone = phone;
-      if (birth !== undefined) dadosAtualizacao.birth = birth;
-      if (role !== undefined) dadosAtualizacao.role = role;
-      if (password) dadosAtualizacao.password = password; 
-
-      const resultado = await service.updateFuncionario(
-        id,
-        dadosAtualizacao,
-        operadorId as number
-      );
-
-      if (!resultado.success) {
-        return res.status(400).json({ sucesso: false, mensagem: resultado.message });
-      }
-
-      return res.status(200).json({ sucesso: true, data: resultado.data });
-    } catch (err: any) {
-      return res.status(400).json({ sucesso: false, mensagem: err.message });
+    if (isNaN(id)) {
+      return res.status(400).json({
+        sucesso: false,
+        mensagem: 'ID do funcionário é inválido.'
+      });
     }
+
+    const operadorId = (req as any).utilizador?.id;
+
+    const { name, email, phone, birth, role, password } = req.body;
+
+    // Apenas atualiza campos enviados
+    const dadosAtualizacao: Record<string, any> = {};
+
+    if (name !== undefined) dadosAtualizacao.name = name;
+    if (email !== undefined) dadosAtualizacao.email = email;
+    if (phone !== undefined) dadosAtualizacao.phone = phone;
+    if (birth !== undefined) dadosAtualizacao.birth = birth;
+    if (role !== undefined) dadosAtualizacao.role = role;
+
+    // Só altera password se vier preenchida
+    if (password) {
+      dadosAtualizacao.password = password;
+    }
+
+    const resultado = await service.updateFuncionario(
+      id,
+      dadosAtualizacao,
+      operadorId as number
+    );
+
+    if (!resultado.success) {
+      return res.status(400).json({
+        sucesso: false,
+        mensagem: resultado.message
+      });
+    }
+
+    return res.status(200).json({
+      sucesso: true,
+      mensagem: 'Funcionário atualizado com sucesso.',
+      data: resultado.data
+    });
+
+  } catch (err: any) {
+    console.error('Erro ao atualizar funcionário:', err);
+
+    return res.status(500).json({
+      sucesso: false,
+      mensagem: err.message
+    });
   }
+}
 
   async deleteFuncionario(req: Request, res: Response) {
     try {

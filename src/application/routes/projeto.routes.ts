@@ -4,18 +4,12 @@ import { validate } from '../middleware/validate';
 import { asyncHandler } from '../middleware/asyncHandler';
 import { ProjetoController } from '../../interface/controller/projeto.controller';
 import { autenticar } from '../middleware/auth.middleware';
-import {
-  criarProjetoSchema,
-  actualizarProjetoSchema,
-  adicionarFuncionarioSchema,
-  atualizarStatusSchema,
-  idParamSchema,
-} from '../../../prisma/projeto.schema';
+import { criarProjetoSchema, actualizarProjetoSchema, adicionarFuncionarioSchema, atualizarStatusSchema, idParamSchema,} from '../../../prisma/projeto.schema';
 
 const router = Router();
 const controller = new ProjetoController();
 
-router.use(autenticar);
+router.use(autenticar);   
 
 router.post(
   '/projetos',
@@ -23,7 +17,7 @@ router.post(
   validate(criarProjetoSchema),
   asyncHandler(controller.criar.bind(controller))
 );
-
+ 
 router.get(
   '/projetos',
   autorizar('projetos', 'ver'),
@@ -57,7 +51,7 @@ router.post(
   asyncHandler(controller.atribuirFuncionario.bind(controller))
 );
 
-router.put(
+router.patch(
   '/projetos/:projetoId/funcionario/:funcionarioId/status',
   autorizar('projetos', 'editar'),
   validate(atualizarStatusSchema),
