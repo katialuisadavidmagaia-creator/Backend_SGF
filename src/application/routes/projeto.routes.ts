@@ -1,76 +1,144 @@
+
 import { Router } from 'express';
+
 import { autorizar } from '../middleware/autorizar';
 import { validate } from '../middleware/validate';
 import { asyncHandler } from '../middleware/asyncHandler';
-import { ProjetoController } from '../../interface/controller/projeto.controller';
 import { autenticar } from '../middleware/auth.middleware';
-import { criarProjetoSchema, actualizarProjetoSchema, adicionarFuncionarioSchema, atualizarStatusSchema, idParamSchema,} from '../../../prisma/projeto.schema';
+
+import { ProjetoController } from '../../interface/controller/projeto.controller';
+
+import {
+  criarProjetoSchema,
+  actualizarProjetoSchema,
+  adicionarFuncionarioSchema,
+  atualizarStatusSchema,
+  idParamSchema,
+} from '../../../prisma/projeto.schema';
+
+import { resumo } from '../../interface/controller/projeto.controller';
 
 const router = Router();
+
 const controller = new ProjetoController();
 
-router.use(autenticar);   
+router.use(autenticar);
+
+/*
+|--------------------------------------------------------------------------
+| ROTAS ESPECÍFICAS
+|--------------------------------------------------------------------------
+*/
+
+router.get(
+  '/resumo',
+  autorizar('projetos', 'ver'),
+  asyncHandler(resumo)
+);
+
+router.get(
+  '/meus',
+  autorizar('projetos', 'ver'),
+  asyncHandler(controller.listarPorFuncionario.bind(controller))
+);
+
+router.get(
+  '/funcionario/:funcionarioId',
+  autorizar('projetos', 'ver'),
+  asyncHandler(controller.listarPorFuncionario.bind(controller))
+);
+
+/*
+|--------------------------------------------------------------------------
+| CRIAR
+|--------------------------------------------------------------------------
+*/
 
 router.post(
-  '/projetos',
+  '/',
   autorizar('projetos', 'criar'),
   validate(criarProjetoSchema),
   asyncHandler(controller.criar.bind(controller))
 );
- 
+
+/*
+|--------------------------------------------------------------------------
+| LISTAR
+|--------------------------------------------------------------------------
+*/
+
 router.get(
-  '/projetos',
+  '/',
   autorizar('projetos', 'ver'),
   asyncHandler(controller.listarTodos.bind(controller))
 );
 
-router.get(
-  '/projetos/meus',
-  autorizar('projetos', 'ver'),
-  asyncHandler(controller.listarPorFuncionario.bind(controller))
-);
+/*
+|--------------------------------------------------------------------------
+| OBTER POR ID
+|--------------------------------------------------------------------------
+*/
 
 router.get(
-  '/projetos/funcionario/:funcionarioId',
+  '/:projetoId',
   autorizar('projetos', 'ver'),
-  asyncHandler(controller.listarPorFuncionario.bind(controller))
-);
-
-router.get(
-  '/projetos/:projetoId',
-  autorizar('projetos', 'ver'),
-  validate(idParamSchema, 'params'),
+  validate(idParamSchema),
   asyncHandler(controller.obterPorId.bind(controller))
 );
 
+/*
+|--------------------------------------------------------------------------
+| ATRIBUIR FUNCIONÁRIO
+|--------------------------------------------------------------------------
+*/
+
 router.post(
-  '/projetos/:projetoId/atribuir',
+  '/:projetoId/atribuir',
   autorizar('projetos', 'editar'),
-  validate(idParamSchema, 'params'),
+  validate(idParamSchema),
   validate(adicionarFuncionarioSchema),
   asyncHandler(controller.atribuirFuncionario.bind(controller))
 );
 
+/*
+|--------------------------------------------------------------------------
+| ATUALIZAR STATUS
+|--------------------------------------------------------------------------
+*/
+
 router.patch(
-  '/projetos/:projetoId/funcionario/:funcionarioId/status',
+  '/:projetoId/funcionario/:funcionarioId/status',
   autorizar('projetos', 'editar'),
   validate(atualizarStatusSchema),
   asyncHandler(controller.atualizarStatus.bind(controller))
 );
 
+/*
+|--------------------------------------------------------------------------
+| ATUALIZAR PROJETO
+|--------------------------------------------------------------------------
+*/
+
 router.put(
-  '/projetos/:projetoId',
+  '/:projetoId',
   autorizar('projetos', 'editar'),
-  validate(idParamSchema, 'params'),
+  validate(idParamSchema),
   validate(actualizarProjetoSchema),
   asyncHandler(controller.actualizar.bind(controller))
 );
 
+/*
+|--------------------------------------------------------------------------
+| ELIMINAR
+|--------------------------------------------------------------------------
+*/
+
 router.delete(
-  '/projetos/:projetoId',
+  '/:projetoId',
   autorizar('projetos', 'eliminar'),
-  validate(idParamSchema, 'params'),
+  validate(idParamSchema),
   asyncHandler(controller.eliminar.bind(controller))
 );
 
 export default router;
+

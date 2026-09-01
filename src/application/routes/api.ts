@@ -1,55 +1,57 @@
 import { Router } from 'express';
-import { FuncionarioController } from '../../interface/controller/funcionarios';
-import { autenticar, autorizar } from '../middleware/auth.middleware';
+import { FuncionarioController } from '../../interface/controller/funcionarios.controller';
+import { autenticar } from '../middleware/auth.middleware';
+import { autorizar } from '../middleware/autorizar';
 
 const router = Router();
 const controller = new FuncionarioController();
 
-// Rotas públicas — sem middleware
+
 router.post('/login', (req, res) => controller.login(req, res));
 router.post('/forgot-password', (req, res) => controller.forgotPassword(req, res));
 router.post('/reset-password', (req, res) => controller.resetPassword(req, res));
-router.post('/funcionarios', (req, res) => controller.createFuncionario(req, res));
 
 
-// A partir daqui exige token válido
 router.use(autenticar);
 
 
-router.get(
-  '/profile',
-  (req, res) => controller.getProfile(req, res)
+
+router.get('/perfil', (req, res) => controller.getProfile(req, res));
+
+
+
+
+router.post(
+  '/funcionarios',
+  autorizar('funcionarios', 'criar'),
+  (req, res) => controller.createFuncionario(req, res)
 );
 
-
+// Listar todos os funcionários (Usado pelo RH e Admin no Frontend)
 router.get(
-  '/',
+  '/funcionarios',
   autorizar('funcionarios', 'listar'),
   (req, res) => controller.listAllFuncionario(req, res)
 );
 
-
-
+// Atualização total/parcial
 router.put(
-  '/:id',
+  '/funcionarios/:id',
   autorizar('funcionarios', 'editar'),
   (req, res) => controller.updateFuncionario(req, res)
 );
-
-
 
 router.patch(
-  '/:id',
+  '/funcionarios/:id',
   autorizar('funcionarios', 'editar'),
   (req, res) => controller.updateFuncionario(req, res)
 );
 
-
+// Eliminar funcionário
 router.delete(
-  '/:id',
+  '/funcionarios/:id',
   autorizar('funcionarios', 'eliminar'),
   (req, res) => controller.deleteFuncionario(req, res)
 );
-
 
 export default router;

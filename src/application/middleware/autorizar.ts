@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import { Role } from '@prisma/client';
-import { ForbiddenError, UnauthorizedError } from '../../shared/exceptions';
+import { Role } from '../../shared/constants/roles';
+import { ForbiddenError, UnauthorizedError } from '../../shared/errors/exceptions';
 
 type Modulo =
   | 'departamentos'
@@ -10,20 +10,20 @@ type Modulo =
   | 'utilizadores'
   | 'exportacoes';
 
-type Accao = 'listar' | 'criar' | 'editar' | 'eliminar'|'ver';
+type Accao = 'listar' | 'criar' | 'editar' | 'eliminar'|'ver'|'aprovar';
 
 // Matriz de permissões: role -> modulo -> acções permitidas
 const permissoes: Record<Role, Partial<Record<Modulo, Accao[]>>> = {
   ADMIN: {
-    departamentos: ['listar', 'criar', 'editar', 'eliminar'],
-    projetos: ['listar', 'criar', 'editar', 'eliminar' ,'ver'],
-    relatorios: ['listar', 'criar', 'editar', 'eliminar'],
-    funcionarios: ['listar', 'criar', 'editar', 'eliminar'],
-    utilizadores: ['listar', 'criar', 'editar', 'eliminar'],
+    departamentos: ['listar', 'criar', 'editar', 'eliminar','aprovar'],
+    projetos: ['listar', 'criar', 'editar', 'eliminar' ,'ver','aprovar'],
+    relatorios: ['listar', 'criar', 'editar', 'eliminar','aprovar'],
+    funcionarios: ['listar', 'criar', 'editar', 'eliminar','aprovar'],
+    utilizadores: ['listar', 'criar', 'editar', 'eliminar','aprovar'],
     exportacoes: ['listar', 'criar'],
   },
   RH: {
-    departamentos: ['listar', 'criar', 'editar'],
+    departamentos: ['listar', 'criar', 'editar','aprovar'],
     projetos: ['listar', 'criar', 'editar' ,'ver'],
     relatorios: ['listar', 'criar'],
     funcionarios: ['listar', 'criar', 'editar'],
@@ -44,7 +44,7 @@ export function temPermissao(role: Role, modulo: Modulo, accao: Accao): boolean 
 export const autorizar =
   (modulo: Modulo, accao: Accao) =>
   (req: Request, res: Response, next: NextFunction) => {
-    const utilizador = req.utilizador;
+    const utilizador = (req as any).utilizador;
 
     if (!utilizador) throw new UnauthorizedError();
     if (!temPermissao(utilizador.role, modulo, accao)) {

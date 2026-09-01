@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { RecuperacaoController } from '../../interface/controller/recuperacao';
+import { RecuperacaoController } from '../../interface/controller/recuperacao.controller';
 
 const router = Router();
 const controller = new RecuperacaoController();

@@ -19,6 +19,15 @@ enum StatusProjeto {
   CANCELADO
 }
 
+enum StatusRelatorio {
+  PENDENTE
+  APROVADO
+  REJEITADO
+  EM_ANDAMENTO
+  CONCLUIDO
+  ERRO
+} 
+
 model Funcionario {
   id               Int                  @id @default(autoincrement())
   name             String
@@ -58,6 +67,7 @@ model AuditLog {
   acao           String
   descricao      String
   criadoEm       DateTime      @default(now())
+   
 
   @@map("audit_logs")
 }
@@ -102,9 +112,29 @@ model Relatorio {
   descricao        String?
   caminhoArquivo   String
   nomeArquivo      String
+  status           StatusRelatorio
   criadoEm         DateTime     @default(now())
   funcionarioId    Int
   funcionario      Funcionario  @relation(fields: [funcionarioId], references: [id])
 
   @@map("relatorios")
 }
+model Utilizador {
+  id               String    @id @default(uuid())
+  nome             String
+  email            String    @unique
+  senha            String
+  role             Role      @default(FUNCIONARIO)
+  ativo            Boolean   @default(true)
+  tokenRecuperacao String?
+  tokenExpiraEm    DateTime?
+  tokenUsado       Boolean   @default(false)
+  criadoEm         DateTime  @default(now())
+  atualizadoEm     DateTime  @updatedAt
+
+  @@map("utilizadores")
+}
+
+  
+
+

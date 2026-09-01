@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { asyncHandler } from '../../application/middleware/asyncHandler';
-import * as departamentoService from '../../application/service/departamento.service';
+import * as departamentoService from '../../application/services/departamento.service';
 
 export const listar = asyncHandler(async (req: Request, res: Response) => {
   res.json(await departamentoService.listarDepartamentos());

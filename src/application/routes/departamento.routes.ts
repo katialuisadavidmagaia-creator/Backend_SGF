@@ -15,7 +15,7 @@ router.get('/', autorizar('departamentos', 'listar'), departamentoController.lis
 router.get(
   '/:id',
   autorizar('departamentos', 'listar'),
-  validate(departamentoIdSchema, 'params'),
+  validate(departamentoIdSchema),
   departamentoController.obterPorId
 );
 
@@ -29,7 +29,7 @@ router.post(
 router.put(
   '/:id',
   autorizar('departamentos', 'editar'),
-  validate(departamentoIdSchema, 'params'),
+  validate(departamentoIdSchema),
   validate(actualizarDepartamentoSchema),
   departamentoController.actualizar
 );
@@ -37,7 +37,7 @@ router.put(
 router.delete(
   '/:id',
   autorizar('departamentos', 'eliminar'),
-  validate(departamentoIdSchema, 'params'),
+  validate(departamentoIdSchema),
   departamentoController.eliminar
 );
 

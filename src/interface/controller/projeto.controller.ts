@@ -1,5 +1,7 @@
 import { Request, Response } from 'express';
-import * as projetoService from '../../application/service/projeto.service';
+import * as projetoService from '../../application/services/projeto.service';
+import { resumoProjetos } from '../../application/services/projeto.service';
+
 
 export class ProjetoController {
   async criar(req: Request, res: Response) {
@@ -55,4 +57,11 @@ export class ProjetoController {
     await projetoService.eliminarProjeto(projetoId);
     res.status(204).send();
   }
+}
+
+ 
+ 
+export async function resumo(_req: Request, res: Response) {
+  const dados = await resumoProjetos();
+  res.json(dados);
 }

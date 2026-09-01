@@ -1,37 +1,24 @@
-import { Request, Response, NextFunction } from 'express';
-import { ZodError } from 'zod';
-import { Prisma } from '@prisma/client';
-import { AppError } from '../../shared/exceptions';
+import { NextFunction, Request, Response } from 'express';
+import { AppError } from '../../shared/errors/exceptions';
 
-export function errorHandler(err: unknown, req: Request, res: Response, next: NextFunction) {
-  if (err instanceof AppError) {
-    return res.status(err.statusCode).json({
-      erro: err.codigo,
-      mensagem: err.message,
-      detalhes: err.detalhes,
+export const errorHandler = (
+  erro: Error,
+  _req: Request,
+  res: Response,
+  _next: NextFunction,
+) => {
+  if (erro instanceof AppError) {
+    return res.status(erro.statusCode).json({
+      sucesso: false,
+      mensagem: erro.message,
+      ...(erro instanceof Object && 'details' in erro ? { detalhes: (erro as any).details } : {}),
     });
   }
 
-  if (err instanceof ZodError) {
-    return res.status(400).json({
-      erro: 'VALIDATION_ERROR',
-      mensagem: 'Dados inválidos',
-      detalhes: err.flatten().fieldErrors,
-    });
-  }
+  console.error('[ERRO NÃO TRATADO]', erro);
 
-  if (err instanceof Prisma.PrismaClientKnownRequestError) {
-    if (err.code === 'P2002') {
-      return res.status(409).json({
-        erro: 'CONFLICT',
-        mensagem: `Já existe um registo com esse valor único (${err.meta?.target})`,
-      });
-    }
-    if (err.code === 'P2025') {
-      return res.status(404).json({ erro: 'NOT_FOUND', mensagem: 'Registo não encontrado' });
-    }
-  }
-
-  console.error(err);
-  return res.status(500).json({ erro: 'INTERNAL_ERROR', mensagem: 'Erro interno do servidor' });
-}
+  return res.status(500).json({
+    sucesso: false,
+    mensagem: 'Erro interno do servidor',
+  });
+};

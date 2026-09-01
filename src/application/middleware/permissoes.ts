@@ -1,4 +1,4 @@
-import { Role } from '@prisma/client';
+import { Role } from "../../shared/constants/roles";
 
 export type Modulo =
   | 'departamentos'
@@ -8,21 +8,21 @@ export type Modulo =
   | 'utilizadores'
   | 'exportacoes';
 
-export type Accao = 'listar' | 'criar' | 'editar' | 'eliminar' | 'ver';
+export type Accao = 'listar' | 'criar' | 'editar' | 'eliminar' | 'ver'| 'aprovar';
 
 // Matriz de permissões: role -> modulo -> acções permitidas
 const permissoes: Record<Role, Partial<Record<Modulo, Accao[]>>> = {
   ADMIN: {
-    departamentos: ['listar', 'criar', 'editar', 'eliminar'],
-    projetos: ['listar', 'criar', 'editar', 'eliminar', 'ver'],
-    relatorios: ['listar', 'criar', 'editar', 'eliminar'],
-    funcionarios: ['listar', 'criar', 'editar', 'eliminar'],
-    utilizadores: ['listar', 'criar', 'editar', 'eliminar'],
+    departamentos: ['listar', 'criar', 'editar', 'eliminar','aprovar'],
+    projetos: ['listar', 'criar', 'editar', 'eliminar', 'ver','aprovar'],
+    relatorios: ['listar', 'criar', 'editar', 'eliminar','aprovar'],
+    funcionarios: ['listar', 'criar', 'editar', 'eliminar','aprovar'],
+    utilizadores: ['listar', 'criar', 'editar', 'eliminar','aprovar'],
     exportacoes: ['listar', 'criar'],
   },
   RH: {
-    departamentos: ['listar', 'criar', 'editar'],
-    projetos: ['listar', 'criar', 'editar', 'ver'],
+    departamentos: ['listar', 'criar', 'editar','aprovar'],
+    projetos: ['listar', 'criar', 'editar', 'ver','aprovar'],
     relatorios: ['listar', 'criar'],
     funcionarios: ['listar', 'criar', 'editar'],
     exportacoes: ['listar', 'criar'],
