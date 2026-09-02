@@ -6,26 +6,18 @@ import { autorizar } from '../middleware/autorizar';
 const router = Router();
 const controller = new FuncionarioController();
 
-
+// ===== Rotas PÚBLICAS (sem token) =====
 router.post('/login', (req, res) => controller.login(req, res));
 router.post('/forgot-password', (req, res) => controller.forgotPassword(req, res));
 router.post('/reset-password', (req, res) => controller.resetPassword(req, res));
 
+// Criar conta / registro público de funcionário
+router.post('/funcionarios', (req, res) => controller.createFuncionario(req, res));
 
+// ===== A partir daqui, exige autenticação =====
 router.use(autenticar);
 
-
-
 router.get('/perfil', (req, res) => controller.getProfile(req, res));
-
-
-
-
-router.post(
-  '/funcionarios',
-  autorizar('funcionarios', 'criar'),
-  (req, res) => controller.createFuncionario(req, res)
-);
 
 // Listar todos os funcionários (Usado pelo RH e Admin no Frontend)
 router.get(
@@ -54,4 +46,5 @@ router.delete(
   (req, res) => controller.deleteFuncionario(req, res)
 );
 
+router.get('/funcionarios/:id',autorizar('funcionarios','listar'),(req,res)=>controller.getFuncionarioById(req,res));
 export default router;

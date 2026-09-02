@@ -118,7 +118,7 @@ async getProfile(req: Request, res: Response) {
         email: true,
         phone: true,
         role: true,
-        departamento: {          // <-- ACRESCENTAR (confirma o nome do relacionamento no teu schema)
+        departamento: {         
           select: { id: true, nome: true },
         },
       },

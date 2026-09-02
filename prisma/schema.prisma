@@ -26,99 +26,105 @@ enum StatusRelatorio {
   EM_ANDAMENTO
   CONCLUIDO
   ERRO
-} 
+}
 
 model Funcionario {
-  id               Int                  @id @default(autoincrement())
-  name             String
-  perfil           String?
-  email            String               @unique
-  password         String
-  phone            String?
-  birth            String?
-  ativo            Boolean              @default(true)
-  criadoEm         DateTime             @default(now())
-  role             Role                 @default(FUNCIONARIO)
-  projetos         ProjetoFuncionario[]
-  relatorios       Relatorio[]
-  tokenRecuperacao TokenRecuperacao?
-  auditLogs        AuditLog[]
-  resetToken            String?
-  resetTokenExpiresAt   DateTime?
+  id                  Int                  @id @default(autoincrement())
+  name                String
+  perfil              String?
+  email               String               @unique
+  password            String
+  phone               String?
+  birth               String?
+  ativo               Boolean              @default(true)
+  criadoEm            DateTime             @default(now())
+  role                Role                 @default(FUNCIONARIO)
+
+  // Relação com Departamento (opcional; remova a '?' de String? e Departamento? se for obrigatório)
+  departamentoId      String?
+  departamento        Departamento?        @relation(fields: [departamentoId], references: [id])
+
+  projetos            ProjetoFuncionario[]
+  relatorios          Relatorio[]
+  tokenRecuperacao    TokenRecuperacao?
+  auditLogs           AuditLog[]
+  resetToken          String?
+  resetTokenExpiresAt DateTime?
 
   @@map("funcionarios")
 }
 
 model TokenRecuperacao {
-  id             Int          @id @default(autoincrement())
-  funcionarioId  Int          @unique
-  funcionario    Funcionario  @relation(fields: [funcionarioId], references: [id])
-  token          String       @unique
-  expiraEm       DateTime
-  usado          Boolean      @default(false)
+  id            Int         @id @default(autoincrement())
+  funcionarioId Int         @unique
+  funcionario   Funcionario @relation(fields: [funcionarioId], references: [id])
+  token         String      @unique
+  expiraEm      DateTime
+  usado         Boolean     @default(false)
 
   @@map("tokens_recuperacao")
 }
 
 model AuditLog {
-  id             String        @id @default(uuid())
-  funcionarioId  Int?
-  funcionario    Funcionario?  @relation(fields: [funcionarioId], references: [id])
-  acao           String
-  descricao      String
-  criadoEm       DateTime      @default(now())
-   
+  id            String       @id @default(uuid())
+  funcionarioId Int?
+  funcionario   Funcionario? @relation(fields: [funcionarioId], references: [id])
+  acao          String
+  descricao     String
+  criadoEm      DateTime     @default(now())
 
   @@map("audit_logs")
 }
 
 model Departamento {
-  id             String        @id @default(uuid())
-  nome           String        @unique
-  createdAt      DateTime      @default(now())
+  id           String        @id @default(uuid())
+  nome         String        @unique
+  createdAt    DateTime      @default(now())
+  funcionarios Funcionario[]
 
   @@map("departamentos")
 }
 
 model Projeto {
-  id             Int                  @id @default(autoincrement())
-  nome           String
-  descricao      String?
-  dataInicio     DateTime             @default(now())
-  dataFim        DateTime?
-  criadoEm       DateTime             @default(now())
-  status         String
-  funcionarios   ProjetoFuncionario[]
+  id           Int                  @id @default(autoincrement())
+  nome         String
+  descricao    String?
+  dataInicio   DateTime             @default(now())
+  dataFim      DateTime?
+  criadoEm     DateTime             @default(now())
+  status       String
+  funcionarios ProjetoFuncionario[]
 
   @@map("projetos")
 }
 
 model ProjetoFuncionario {
-  id              Int               @id @default(autoincrement())
-  projetoId       Int
-  funcionarioId   Int
-  status          StatusProjeto     @default(EM_ANDAMENTO)
-  atribuidoEm     DateTime          @default(now())
-  projeto         Projeto           @relation(fields: [projetoId], references: [id])
-  funcionario      Funcionario       @relation(fields: [funcionarioId], references: [id])
+  id            Int           @id @default(autoincrement())
+  projetoId     Int
+  funcionarioId Int
+  status        StatusProjeto @default(EM_ANDAMENTO)
+  atribuidoEm   DateTime      @default(now())
+  projeto       Projeto       @relation(fields: [projetoId], references: [id])
+  funcionario   Funcionario   @relation(fields: [funcionarioId], references: [id])
 
   @@unique([projetoId, funcionarioId])
   @@map("projetos_funcionarios")
 }
 
 model Relatorio {
-  id               Int          @id @default(autoincrement())
-  titulo           String
-  descricao        String?
-  caminhoArquivo   String
-  nomeArquivo      String
-  status           StatusRelatorio
-  criadoEm         DateTime     @default(now())
-  funcionarioId    Int
-  funcionario      Funcionario  @relation(fields: [funcionarioId], references: [id])
+  id             Int             @id @default(autoincrement())
+  titulo         String
+  descricao      String?
+  caminhoArquivo String
+  nomeArquivo    String
+  status         StatusRelatorio
+  criadoEm       DateTime        @default(now())
+  funcionarioId  Int
+  funcionario    Funcionario     @relation(fields: [funcionarioId], references: [id])
 
   @@map("relatorios")
 }
+
 model Utilizador {
   id               String    @id @default(uuid())
   nome             String
@@ -134,7 +140,3 @@ model Utilizador {
 
   @@map("utilizadores")
 }
-
-  
-
-
