@@ -1,16 +1,44 @@
+
 import { Router } from 'express';
+
 import { validate } from '../middleware/validate';
+
 import { autorizar } from '../../application/middleware/autorizar';
+
 import {
   criarDepartamentoSchema,
   actualizarDepartamentoSchema,
   departamentoIdSchema,
-} from '../../../prisma/departamento.schema';
+} from '../schemas/departamento.schema';
+
 import * as departamentoController from '../../interface/controller/departamento.controller';
 
 const router = Router();
 
-router.get('/', autorizar('departamentos', 'listar'), departamentoController.listar);
+/*
+ * =========================================================
+ * ROTA PÚBLICA
+ * =========================================================
+ *
+ * Usada pela página de criação de conta para permitir
+ * que o utilizador escolha um departamento antes de fazer login.
+ */
+router.get(
+  '/publicos',
+  departamentoController.listarPublicos
+);
+
+/*
+ * =========================================================
+ * ROTAS PROTEGIDAS
+ * =========================================================
+ */
+
+router.get(
+  '/',
+  autorizar('departamentos', 'listar'),
+  departamentoController.listar
+);
 
 router.get(
   '/:id',
@@ -34,11 +62,10 @@ router.put(
   departamentoController.actualizar
 );
 
-router.delete(
-  '/:id',
+router.patch(
+  '/:id/desativar',
   autorizar('departamentos', 'eliminar'),
   validate(departamentoIdSchema),
-  departamentoController.eliminar
+  departamentoController.desativar
 );
-
 export default router;

@@ -13,36 +13,93 @@ enum Role {
   FUNCIONARIO
 }
 
+enum StatusRelatorio {
+  PENDENTE
+  EM_ANALISE
+  APROVADO
+  REJEITADO
+}
+
+enum EstadoTask {
+  PENDENTE
+  EM_ANDAMENTO
+  CONCLUIDA
+  CANCELADA
+}
+
+enum PrioridadeTask {
+  BAIXA
+  MEDIA
+  ALTA
+}
+
 enum StatusProjeto {
+  PLANEADO
   EM_ANDAMENTO
   CONCLUIDO
   CANCELADO
 }
 
-enum StatusRelatorio {
-  PENDENTE
-  APROVADO
-  REJEITADO
-  EM_ANDAMENTO
-  CONCLUIDO
-  ERRO
+model Projeto {
+  id         Int           @id @default(autoincrement())
+  nome       String
+  descricao  String?
+  dataInicio DateTime      @default(now())
+  dataFim    DateTime?
+  criadoEm   DateTime      @default(now())
+  status     StatusProjeto @default(PLANEADO)
+  progresso  Int           @default(0)
+
+  departamentoId Int?
+  departamento   Departamento? @relation(fields: [departamentoId], references: [id])
+
+  responsavelId Int?
+  responsavel   Funcionario? @relation("ProjetoResponsavel", fields: [responsavelId], references: [id])
+
+  funcionarios ProjetoFuncionario[]
+  relatorios   Relatorio[]
+  tasks        Task[]
+
+  @@map("projetos")
+}
+
+
+model Task {
+  id         Int            @id @default(autoincrement())
+  titulo     String
+  descricao  String?
+  estado     EstadoTask     @default(PENDENTE)
+  prioridade PrioridadeTask @default(MEDIA)
+  dataInicio DateTime?
+  prazo      DateTime?
+
+  projetoId     Int?
+  responsavelId Int?
+
+  projeto     Projeto?     @relation(fields: [projetoId], references: [id])
+  responsavel Funcionario? @relation(fields: [responsavelId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 }
 
 model Funcionario {
-  id                  Int                  @id @default(autoincrement())
-  name                String
-  perfil              String?
-  email               String               @unique
-  password            String
-  phone               String?
-  birth               String?
-  ativo               Boolean              @default(true)
-  criadoEm            DateTime             @default(now())
-  role                Role                 @default(FUNCIONARIO)
+  id       Int      @id @default(autoincrement())
+  name     String
+  perfil   String?
+  email    String   @unique
+  password String
+  phone    String?
+  birth    String?
+  ativo    Boolean  @default(true)
+  criadoEm DateTime @default(now())
+  role     Role     @default(FUNCIONARIO)
 
-  // Relação com Departamento (opcional; remova a '?' de String? e Departamento? se for obrigatório)
-  departamentoId      String?
-  departamento        Departamento?        @relation(fields: [departamentoId], references: [id])
+  projetosResponsavel Projeto[] @relation("ProjetoResponsavel")
+  departamentoId Int?
+  departamento   Departamento? @relation("DepartamentoFuncionarios", fields: [departamentoId], references: [id])
+
+  departamentosResponsavel Departamento[] @relation("DepartamentoResponsavel")
 
   projetos            ProjetoFuncionario[]
   relatorios          Relatorio[]
@@ -50,6 +107,7 @@ model Funcionario {
   auditLogs           AuditLog[]
   resetToken          String?
   resetTokenExpiresAt DateTime?
+  tasks               Task[]
 
   @@map("funcionarios")
 }
@@ -77,26 +135,21 @@ model AuditLog {
 }
 
 model Departamento {
-  id           String        @id @default(uuid())
-  nome         String        @unique
-  createdAt    DateTime      @default(now())
-  funcionarios Funcionario[]
+    id   Int    @id @default(autoincrement())
+  nome String @unique
+  codigo        String   @unique
+  descricao     String?
+  ativo         Boolean  @default(true)
+  responsavelId Int?
+  responsavel   Funcionario? @relation("DepartamentoResponsavel", fields: [responsavelId], references: [id])
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
+  funcionarios  Funcionario[] @relation("DepartamentoFuncionarios")
+  projetos Projeto[]
   @@map("departamentos")
 }
 
-model Projeto {
-  id           Int                  @id @default(autoincrement())
-  nome         String
-  descricao    String?
-  dataInicio   DateTime             @default(now())
-  dataFim      DateTime?
-  criadoEm     DateTime             @default(now())
-  status       String
-  funcionarios ProjetoFuncionario[]
-
-  @@map("projetos")
-}
 
 model ProjetoFuncionario {
   id            Int           @id @default(autoincrement())
@@ -117,10 +170,15 @@ model Relatorio {
   descricao      String?
   caminhoArquivo String
   nomeArquivo    String
-  status         StatusRelatorio
+  status         StatusRelatorio @default(PENDENTE)
   criadoEm       DateTime        @default(now())
-  funcionarioId  Int
-  funcionario    Funcionario     @relation(fields: [funcionarioId], references: [id])
+
+  funcionarioId Int
+  funcionario   Funcionario @relation(fields: [funcionarioId], references: [id])
+
+  projetoId Int?
+
+  projeto Projeto? @relation(fields: [projetoId], references: [id])
 
   @@map("relatorios")
 }

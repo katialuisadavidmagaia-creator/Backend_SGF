@@ -1,0 +1,50 @@
+services:
+
+  postgres:
+    image: postgres:16
+    container_name: sgf-postgres
+
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Alien468
+      POSTGRES_DB: autenticacao
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d autenticacao"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+
+  api:
+    build: .
+    container_name: sgf-api
+
+    ports:
+      - "4003:4003"
+
+    environment:
+      DATABASE_URL: postgresql://postgres:Alien468@postgres:5432/autenticacao?schema=public
+      JWT_SECRET: k@tialuis4d4vid
+      FRONTEND_URL: http://localhost:5173
+      SMTP_HOST: smtp.gmail.com
+      SMTP_PORT: 587
+      SMTP_USER: katialuisadavidmagaia@gmail.com
+      SMTP_PASS: uwcr ajcs ebue eslm
+      PORT: 4003
+
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+    volumes:
+      - ./uploads:/app/uploads
+
+volumes:
+  postgres_data:

@@ -1,9 +1,13 @@
+
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 
 import router from './application/routes/api';
+
 import departamentoRoutes from './application/routes/departamento.routes';
+import departamentosPublicRoutes from './application/routes/departamentos.public.routes';
+
 import projetoRoutes from './application/routes/projeto.routes';
 import relatorioRoutes from './application/routes/relatorio.routes';
 
@@ -13,8 +17,10 @@ dotenv.config();
 
 const app = express();
 
-
+// =====================================================
 // CORS
+// =====================================================
+
 app.use(
   cors({
     origin: '*',
@@ -23,50 +29,86 @@ app.use(
       'POST',
       'PUT',
       'DELETE',
-      'PATCH'
+      'PATCH',
+      'OPTIONS',
     ],
     allowedHeaders: [
       'Content-Type',
-      'Authorization'
+      'Authorization',
     ],
   })
 );
 
-
 app.set('trust proxy', 1);
 
+// =====================================================
+// MIDDLEWARES
+// =====================================================
 
-// Middlewares
 app.use(express.json());
 
+// =====================================================
+// ROTAS DE AUTENTICAÇÃO / FUNCIONÁRIOS
+// =====================================================
 
-// Routes
-
-// Auth + Funcionarios routes
 app.use('/api', router);
 
+// =====================================================
+// DEPARTAMENTOS
+// =====================================================
 
-// Other modules
-app.use('/api/departamentos', departamentoRoutes);
-app.use('/api/projetos', projetoRoutes);
-app.use('/api/relatorios', relatorioRoutes);
+// ROTA PÚBLICA
+// Não exige token
+app.use(
+  '/api/departamentos/publicos',
+  departamentosPublicRoutes
+);
 
+// ROTAS PROTEGIDAS
+app.use(
+  '/api/departamentos',
+  departamentoRoutes
+);
 
-// Health check
+// =====================================================
+// PROJETOS
+// =====================================================
+
+app.use(
+  '/api/projetos',
+  projetoRoutes
+);
+
+// =====================================================
+// RELATÓRIOS
+// =====================================================
+
+app.use(
+  '/api/relatorios',
+  relatorioRoutes
+);
+
+// =====================================================
+// HEALTH CHECK
+// =====================================================
+
 app.get('/health', (req, res) => {
   res.status(200).json({
     status: 'OK',
   });
 });
 
+// =====================================================
+// ERROR HANDLER
+// =====================================================
 
-// Error handler (must be last)
 app.use(errorHandler);
 
-
+// =====================================================
+// SERVER
+// =====================================================
 
 const PORT = process.env.PORT || 4003;
-
 
 const server = app.listen(PORT, () => {
   console.log(`APP listening on port: ${PORT}`);
@@ -74,8 +116,6 @@ const server = app.listen(PORT, () => {
   console.log(`API: http://localhost:${PORT}/api`);
 });
 
-
 server.timeout = 120000;
-
 
 export { app };

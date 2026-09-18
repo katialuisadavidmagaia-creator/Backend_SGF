@@ -14,7 +14,7 @@ import {
   adicionarFuncionarioSchema,
   atualizarStatusSchema,
   idParamSchema,
-} from '../../../prisma/projeto.schema';
+} from '../schemas/projeto.schema';
 
 import { resumo } from '../../interface/controller/projeto.controller';
 

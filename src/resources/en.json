@@ -1,0 +1,95 @@
+{
+  "auth": {
+    "userAlreadyExists": "A user with this email already exists.",
+    "invalidCredentials": "Invalid credentials.",
+    "inactiveUser": "Inactive user.",
+    "invalidRecoveryToken": "Invalid or expired token.",
+    "userNotFound": "User not found.",
+    "passwordResetSuccess": "Password reset successfully.",
+    "recoveryEmailSent": "If the email exists, you will receive recovery instructions.",
+    "emailSendError": "Error sending email.",
+    "emailRequired": "Email is required.",
+    "passwordRequired": "Password is required.",
+    "emailAndPasswordRequired": "Email and password are required."
+  },
+
+  "employee": {
+    "notFound": "Employee not found.",
+    "created": "Employee created successfully.",
+    "updated": "Employee updated successfully.",
+    "deleted": "Employee deleted successfully.",
+    "emailAlreadyExists": "This email is already registered.",
+    "emailAlreadyUsed": "This email is already being used.",
+    "invalidId": "Invalid employee ID.",
+    "requiredFields": "Name, email and password are required.",
+    "passwordMismatch": "Passwords do not match.",
+    "passwordMinLength": "Password must contain at least 8 characters.",
+    "deactivated": "Employee is deactivated.",
+    "listLoadError": "Unable to load the employee list.",
+    "deleteError": "Error deactivating employee."
+  },
+
+  "department": {
+    "notFound": "Department not found.",
+    "alreadyExists": "A department with this name already exists.",
+    "created": "Department created successfully.",
+    "updated": "Department updated successfully.",
+    "deleted": "Department deleted successfully.",
+    "createError": "Unable to create the department.",
+    "updateError": "Unable to update the department.",
+    "deleteError": "Unable to delete the department."
+  },
+
+  "report": {
+    "notFound": "Report not found.",
+    "generated": "Report generated successfully.",
+    "generateError": "Error generating report.",
+    "pdfGenerateError": "Error generating PDF report.",
+    "loadError": "Unable to load reports.",
+    "noData": "There is no data to generate the report."
+  },
+
+  "validation": {
+    "invalidData": "Invalid data.",
+    "requiredField": "Required field.",
+    "invalidValue": "Invalid value.",
+    "invalidEmail": "Invalid email format.",
+    "invalidId": "Invalid ID.",
+    "tokenRequired": "Token is required.",
+    "tokenAndPasswordRequired": "Token and new password are required."
+  },
+
+  "errors": {
+    "unauthorized": "Unauthorized.",
+    "forbidden": "Access denied.",
+    "notFound": "Resource not found.",
+    "conflict": "Data conflict.",
+    "internalServer": "Internal server error.",
+    "processing": "Error processing the request.",
+    "operationFailed": "Unable to complete the operation."
+  },
+
+  "password": {
+    "invalidLink": "Invalid or expired link.",
+    "alreadyUsed": "This link has already been used.",
+    "expired": "The link has expired.",
+    "resetSuccess": "Password reset successfully.",
+    "minLength": "Password must contain at least 8 characters."
+  },
+
+  "email": {
+    "recoverySubject": "SGF Account Recovery",
+    "hello": "Hello.",
+    "recoveryInstruction": "Click the link below to reset your password.",
+    "expiration": "This link expires in 1 hour."
+  },
+
+  "pdf": {
+    "systemTitle": "Employee Management System",
+    "generalEmployeeReport": "General Employee Report",
+    "email": "Email:",
+    "phone": "Phone:",
+    "role": "Role:",
+    "noPhone": "-"
+  }
+}

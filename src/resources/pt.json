@@ -1,0 +1,95 @@
+{
+  "auth": {
+    "userAlreadyExists": "Já existe um utilizador com este email.",
+    "invalidCredentials": "Credenciais inválidas.",
+    "inactiveUser": "Utilizador inativo.",
+    "invalidRecoveryToken": "Token inválido ou expirado.",
+    "userNotFound": "Utilizador não encontrado.",
+    "passwordResetSuccess": "Senha redefinida com sucesso.",
+    "recoveryEmailSent": "Se o email existir, receberás instruções de recuperação.",
+    "emailSendError": "Erro ao enviar o email.",
+    "emailRequired": "O email é obrigatório.",
+    "passwordRequired": "A password é obrigatória.",
+    "emailAndPasswordRequired": "Email e password são obrigatórios."
+  },
+
+  "employee": {
+    "notFound": "Funcionário não encontrado.",
+    "created": "Funcionário criado com sucesso.",
+    "updated": "Funcionário atualizado com sucesso.",
+    "deleted": "Funcionário eliminado com sucesso.",
+    "emailAlreadyExists": "Este email já está cadastrado.",
+    "emailAlreadyUsed": "Este email já está sendo utilizado.",
+    "invalidId": "ID do funcionário é inválido.",
+    "requiredFields": "Nome, email e password são obrigatórios.",
+    "passwordMismatch": "As senhas não coincidem.",
+    "passwordMinLength": "A senha deve possuir no mínimo 8 caracteres.",
+    "deactivated": "Funcionário desativado.",
+    "listLoadError": "Não foi possível carregar a lista de funcionários.",
+    "deleteError": "Erro ao desativar funcionário."
+  },
+
+  "department": {
+    "notFound": "Departamento não encontrado.",
+    "alreadyExists": "Já existe um departamento com este nome.",
+    "created": "Departamento criado com sucesso.",
+    "updated": "Departamento atualizado com sucesso.",
+    "deleted": "Departamento eliminado com sucesso.",
+    "createError": "Não foi possível criar o departamento.",
+    "updateError": "Não foi possível atualizar o departamento.",
+    "deleteError": "Não foi possível eliminar o departamento."
+  },
+
+  "report": {
+    "notFound": "Relatório não encontrado.",
+    "generated": "Relatório gerado com sucesso.",
+    "generateError": "Erro ao gerar relatório.",
+    "pdfGenerateError": "Erro ao gerar relatório PDF.",
+    "loadError": "Não foi possível carregar os relatórios.",
+    "noData": "Não existem dados para gerar o relatório."
+  },
+
+  "validation": {
+    "invalidData": "Dados inválidos.",
+    "requiredField": "Campo obrigatório.",
+    "invalidValue": "Valor inválido.",
+    "invalidEmail": "Formato de email inválido.",
+    "invalidId": "ID inválido.",
+    "tokenRequired": "Token é obrigatório.",
+    "tokenAndPasswordRequired": "Token e nova password são obrigatórios."
+  },
+
+  "errors": {
+    "unauthorized": "Não autorizado.",
+    "forbidden": "Acesso negado.",
+    "notFound": "Recurso não encontrado.",
+    "conflict": "Conflito de dados.",
+    "internalServer": "Erro interno do servidor.",
+    "processing": "Erro ao processar a solicitação.",
+    "operationFailed": "Não foi possível concluir a operação."
+  },
+
+  "password": {
+    "invalidLink": "Link inválido ou expirado.",
+    "alreadyUsed": "Este link já foi utilizado.",
+    "expired": "O link expirou.",
+    "resetSuccess": "Password redefinida com sucesso.",
+    "minLength": "A password deve ter pelo menos 8 caracteres."
+  },
+
+  "email": {
+    "recoverySubject": "Recuperação de conta - SGF",
+    "hello": "Olá.",
+    "recoveryInstruction": "Clique no link abaixo para redefinir a sua senha.",
+    "expiration": "Este link expira em 1 hora."
+  },
+
+  "pdf": {
+    "systemTitle": "Sistema de Gestão de Funcionários",
+    "generalEmployeeReport": "Relatório Geral de Funcionários",
+    "email": "Email:",
+    "phone": "Telefone:",
+    "role": "Cargo:",
+    "noPhone": "-"
+  }
+}

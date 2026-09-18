@@ -1,32 +1,91 @@
 import { Router } from 'express';
+
 import { FuncionarioController } from '../../interface/controller/funcionarios.controller';
+
 import { autenticar } from '../middleware/auth.middleware';
+
 import { autorizar } from '../middleware/autorizar';
 
+import tasksRouter from './tasks.routes';
+
+import projetosRouter from './projeto.routes';
+
+import * as departamentoController from '../../interface/controller/departamento.controller';
+
 const router = Router();
+
 const controller = new FuncionarioController();
 
-// ===== Rotas PÚBLICAS (sem token) =====
-router.post('/login', (req, res) => controller.login(req, res));
-router.post('/forgot-password', (req, res) => controller.forgotPassword(req, res));
-router.post('/reset-password', (req, res) => controller.resetPassword(req, res));
+// ==========================================
+// ===== ROTAS PÚBLICAS =====================
+// ==========================================
+ 
+// Login
+router.post(
+  '/login',
+  (req, res) => controller.login(req, res)
+);
 
-// Criar conta / registro público de funcionário
-router.post('/funcionarios', (req, res) => controller.createFuncionario(req, res));
+// Recuperação de senha
+router.post(
+  '/forgot-password',
+  (req, res) => controller.forgotPassword(req, res)
+);
 
-// ===== A partir daqui, exige autenticação =====
+// Redefinir senha
+router.post(
+  '/reset-password',
+  (req, res) => controller.resetPassword(req, res)
+);
+
+// Criar conta / registro público
+router.post(
+  '/funcionarios',
+  (req, res) => controller.createFuncionario(req, res)
+);
+
+// ==========================================
+// ===== DEPARTAMENTOS PÚBLICOS =============
+// ==========================================
+// Usado no formulário de criação de conta.
+// NÃO exige token.
+
+router.get(
+  '/departamentos/publicos',
+  departamentoController.listarPublicos
+);
+
+// ==========================================
+// ===== ROTAS PROTEGIDAS ===================
+// ==========================================
+
 router.use(autenticar);
 
-router.get('/perfil', (req, res) => controller.getProfile(req, res));
+// ==========================================
+// PERFIL
+// ==========================================
 
-// Listar todos os funcionários (Usado pelo RH e Admin no Frontend)
+router.get(
+  '/perfil',
+  (req, res) => controller.getProfile(req, res)
+);
+
+// ==========================================
+// FUNCIONÁRIOS
+// ==========================================
+
 router.get(
   '/funcionarios',
   autorizar('funcionarios', 'listar'),
   (req, res) => controller.listAllFuncionario(req, res)
 );
 
-// Atualização total/parcial
+router.get(
+  '/funcionarios/:id',
+  autorizar('funcionarios', 'listar'),
+  (req, res) => controller.getFuncionarioById(req, res)
+);
+
 router.put(
   '/funcionarios/:id',
   autorizar('funcionarios', 'editar'),
@@ -39,12 +98,32 @@ router.patch(
   (req, res) => controller.updateFuncionario(req, res)
 );
 
-// Eliminar funcionário
 router.delete(
   '/funcionarios/:id',
   autorizar('funcionarios', 'eliminar'),
   (req, res) => controller.deleteFuncionario(req, res)
 );
 
-router.get('/funcionarios/:id',autorizar('funcionarios','listar'),(req,res)=>controller.getFuncionarioById(req,res));
+// ==========================================
+// TASKS
+// ==========================================
+
+router.use(
+  '/tasks',
+  tasksRouter
+);
+
+// ==========================================
+// PROJETOS
+// ==========================================
+
+router.use(
+  '/projetos',
+  projetosRouter
+);
+
+// ==========================================
+// EXPORTAÇÃO
+// ==========================================
+
 export default router;
