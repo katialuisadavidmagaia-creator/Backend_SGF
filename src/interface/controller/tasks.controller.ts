@@ -52,4 +52,14 @@ export const tasksController = {
       return res.status(400).json({ error: 'Erro ao eliminar tarefa' });
     }
   },
+  async listarMinhas(req: Request, res: Response) {
+  try {
+    const usuarioId = String((req as any).utilizador.id);
+    const tasks = await tasksService.listarPorFuncionario(usuarioId);
+    return res.json(tasks);
+  } catch (error) {
+    return res.status(500).json({ error: 'Erro ao listar as tuas tarefas' });
+  }
+},
 };
+

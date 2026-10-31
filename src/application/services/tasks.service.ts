@@ -43,9 +43,25 @@ export const tasksService = {
         projeto: true,
         responsavel: true,
       },
-    });
+    }); 
   },
 
+ async listarPorFuncionario(usuarioId: string) {
+  const funcionario = await prisma.funcionario.findFirst({
+    where: { usuarioId },
+  });
+
+  if (!funcionario) return [];
+
+  return prisma.task.findMany({
+    where: { responsavelId: funcionario.id },
+    include: {
+      projeto: true,
+      responsavel: true,
+    },
+    orderBy: { id: 'desc' },
+  });
+},
   async criar(dados: CriarTaskDTO) {
     return prisma.task.create({
       data: {

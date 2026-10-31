@@ -27,11 +27,18 @@ export const autenticar = (req: Request, _res: Response, next: NextFunction) => 
 
 export const autorizar = (...rolesPermitidas: Role[]) => {
   return (req: Request, _res: Response, next: NextFunction) => {
-    if (!(req as any).utilizador) {
+    const utilizador = (req as any).utilizador;
+
+    if (!utilizador) {
       return next(new UnauthorizedError('Não autenticado'));
     }
 
-    if (!rolesPermitidas.includes((req as any).utilizador.role)) {
+    // Admins têm acesso irrestrito
+    if (utilizador.role === Role.ADMIN || utilizador.role === 'ADMIN') {
+      return next();
+    }
+
+    if (!rolesPermitidas.includes(utilizador.role)) {
       return next(new ForbiddenError('Não tens permissão para aceder a este recurso'));
     }
 

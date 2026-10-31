@@ -1,0 +1,34 @@
+groups:
+  - name: sgf-alerts
+    rules:
+      - alert: PrometheusTargetDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Alvo indisponível"
+          description: "O alvo {{ $labels.instance }} está sem recolha há 2 minutos."
+
+      - alert: SGFAPIHigh5xxErrors
+        expr: |
+          (
+            sum(rate(node_http_requests_total{status=~"5.."}[5m]))
+            /
+            clamp_min(sum(rate(node_http_requests_total[5m])), 1e-9)
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Taxa elevada de erros HTTP 5xx na API SGF"
+          description: "Mais de 5% das requisições registadas são erros 5xx."
+
+      - alert: SGFAPIRequestsMissing
+        expr: absent(node_http_requests_total)
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Métrica de requisições da API SGF ausente"
+          description: "O Prometheus deixou de encontrar node_http_requests_total."

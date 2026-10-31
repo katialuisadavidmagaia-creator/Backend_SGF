@@ -1,7 +1,8 @@
 import { prisma } from '../../config/database';
 import { NotFoundError } from '../../shared/errors/exceptions';
 import { StatusProjeto } from '@prisma/client';
-
+import fs from 'fs';
+import path from 'path';
 import type {
   CriarProjetoInput,
   ActualizarProjetoInput,
@@ -16,6 +17,7 @@ const INCLUDE_PADRAO = {
   relatorios: true,
 } as const;
 
+
 function mapearProjeto(projeto: any) {
   return {
     ...projeto,
@@ -23,6 +25,8 @@ function mapearProjeto(projeto: any) {
     responsavelNome: projeto.responsavel?.name ?? null,
   };
 }
+
+
 
 export async function listarProjetos() {
   const projetos = await prisma.projeto.findMany({
@@ -47,11 +51,25 @@ export async function obterProjetoPorId(id: number) {
 }
 
 export async function listarProjetosPorFuncionario(funcionarioId: number) {
-  return prisma.projetoFuncionario.findMany({
-    where: { funcionarioId },
-    include: { projeto: true },
-    orderBy: { atribuidoEm: 'desc' },
+  
+  const projetos = await prisma.projeto.findMany({
+    where: {
+      OR: [
+        { responsavelId: funcionarioId },
+        { funcionarios: { some: { funcionarioId } } },
+      ],
+    },
+    include: INCLUDE_PADRAO,
+    orderBy: { criadoEm: 'desc' },
   });
+
+  // Devolve o formato "flat" que o frontend espera (Projeto[], não
+  // ProjetoFuncionario[]), e mapeia "status" (nome do campo no schema
+  // Prisma) para "estado" (nome que o frontend usa).
+  return projetos.map((projeto) => ({
+    ...mapearProjeto(projeto),
+    estado: projeto.status,
+  }));
 }
 
 export async function criarProjeto(dados: CriarProjetoInput) {

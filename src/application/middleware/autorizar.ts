@@ -15,24 +15,24 @@ type Accao = 'listar' | 'criar' | 'editar' | 'eliminar'|'ver'|'aprovar';
 // Matriz de permissões: role -> modulo -> acções permitidas
 const permissoes: Record<Role, Partial<Record<Modulo, Accao[]>>> = {
   ADMIN: {
-    departamentos: ['listar', 'criar', 'editar', 'eliminar','aprovar'],
-    projetos: ['listar', 'criar', 'editar', 'eliminar' ,'ver','aprovar'],
-    relatorios: ['listar', 'criar', 'editar', 'eliminar','aprovar'],
-    funcionarios: ['listar', 'criar', 'editar', 'eliminar','aprovar'],
-    utilizadores: ['listar', 'criar', 'editar', 'eliminar','aprovar'],
-    exportacoes: ['listar', 'criar'],
+    departamentos: ['listar', 'criar', 'editar', 'eliminar','aprovar','ver'],
+    projetos: ['listar', 'criar', 'editar', 'eliminar' ,'ver','aprovar','ver'],
+    relatorios: ['listar', 'criar', 'editar', 'eliminar','aprovar','ver'],
+    funcionarios: ['listar', 'criar', 'editar', 'eliminar','aprovar','ver'],
+    utilizadores: ['listar', 'criar', 'editar', 'eliminar','aprovar','ver'],
+    exportacoes: ['listar', 'criar','ver'],
   },
   RH: {
     departamentos: ['listar', 'criar', 'editar','aprovar'],
     projetos: ['listar', 'criar', 'editar' ,'ver'],
-    relatorios: ['listar', 'criar'],
-    funcionarios: ['listar', 'criar', 'editar'],
+    relatorios: ['listar', 'criar','ver'],
+    funcionarios: ['listar', 'criar', 'editar','ver'],
     exportacoes: ['listar', 'criar'],
   },
   FUNCIONARIO: {
     departamentos: ['listar'],
     projetos: ['listar','ver'],
-    relatorios: ['listar', 'criar'],
+    relatorios: ['listar', 'criar','ver'],
     funcionarios: ['listar'],
   },
 };

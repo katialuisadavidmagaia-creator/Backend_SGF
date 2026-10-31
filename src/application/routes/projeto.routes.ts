@@ -1,4 +1,3 @@
-
 import { Router } from 'express';
 
 import { autorizar } from '../middleware/autorizar';
@@ -22,6 +21,7 @@ const router = Router();
 
 const controller = new ProjetoController();
 
+// Aplica autenticação a todas as rotas
 router.use(autenticar);
 
 /*
@@ -36,6 +36,7 @@ router.get(
   asyncHandler(resumo)
 );
 
+// ✅ Rota para obter apenas os projetos do funcionário ligado
 router.get(
   '/meus',
   autorizar('projetos', 'ver'),
@@ -102,10 +103,11 @@ router.post(
 
 /*
 |--------------------------------------------------------------------------
-| ATUALIZAR STATUS
+| ATUALIZAR STATUS DO FUNCIONÁRIO NO PROJETO
 |--------------------------------------------------------------------------
 */
 
+// ✅ Rota para atualizar o estado/status do projeto
 router.patch(
   '/:projetoId/funcionario/:funcionarioId/status',
   autorizar('projetos', 'editar'),
@@ -140,5 +142,4 @@ router.delete(
   asyncHandler(controller.eliminar.bind(controller))
 );
 
-export default router;
-
+export default router; 

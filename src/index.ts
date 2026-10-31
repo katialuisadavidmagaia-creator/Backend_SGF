@@ -1,24 +1,29 @@
-
-import express from 'express';
+﻿import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-
-import router from './application/routes/api';
-
-import departamentoRoutes from './application/routes/departamento.routes';
-import departamentosPublicRoutes from './application/routes/departamentos.public.routes';
-
-import projetoRoutes from './application/routes/projeto.routes';
-import relatorioRoutes from './application/routes/relatorio.routes';
-
+import { register } from "./infrastructure/monitoring/metrics";
+import router from './application/routes/api.js';
+import departamentoRoutes from './application/routes/departamento.routes.js';
+import departamentosPublicRoutes from './application/routes/departamentos.public.routes.js';
+import projetoRoutes from './application/routes/projeto.routes.js';
+import relatorioRoutes from './application/routes/relatorio.routes.js';
+import { metricsMiddleware } from './infrastructure/http/middleware/metricsMiddleware.js';
 import { errorHandler } from './application/middleware/errorHandler';
+
 
 dotenv.config();
 
 const app = express();
 
+// const { metricsMiddleware } = require(
+//   "./infrastructure/http/middleware/metricsMiddleware"
+// );
+
+app.use(metricsMiddleware);
+app.set('trust proxy', 1);
+
 // =====================================================
-// CORS
+// MIDDLEWARES GLOBAIS (Devem vir antes das rotas!)
 // =====================================================
 
 app.use(
@@ -39,16 +44,11 @@ app.use(
   })
 );
 
-app.set('trust proxy', 1);
-
-// =====================================================
-// MIDDLEWARES
-// =====================================================
-
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 // =====================================================
-// ROTAS DE AUTENTICAÇÃO / FUNCIONÁRIOS
+// ROTAS DE AUTENTICAÃ‡ÃƒO / FUNCIONÃRIOS
 // =====================================================
 
 app.use('/api', router);
@@ -57,8 +57,7 @@ app.use('/api', router);
 // DEPARTAMENTOS
 // =====================================================
 
-// ROTA PÚBLICA
-// Não exige token
+// ROTA PÃšBLICA (NÃ£o exige token)
 app.use(
   '/api/departamentos/publicos',
   departamentosPublicRoutes
@@ -80,13 +79,11 @@ app.use(
 );
 
 // =====================================================
-// RELATÓRIOS
+// RELATÃ“RIOS
 // =====================================================
 
-app.use(
-  '/api/relatorios',
-  relatorioRoutes
-);
+app.use('/api/relatorios', relatorioRoutes);
+app.use('/api/v1/relatorios', relatorioRoutes);
 
 // =====================================================
 // HEALTH CHECK
@@ -95,11 +92,12 @@ app.use(
 app.get('/health', (req, res) => {
   res.status(200).json({
     status: 'OK',
+    message: "SGF estÃ¡ a funcionar"
   });
 });
 
 // =====================================================
-// ERROR HANDLER
+// ERROR HANDLER (Deve ficar sempre NO FIM de todas as rotas)
 // =====================================================
 
 app.use(errorHandler);
@@ -107,6 +105,14 @@ app.use(errorHandler);
 // =====================================================
 // SERVER
 // =====================================================
+app.use(metricsMiddleware);
+
+app.get("/metrics", async (_req, res) => {
+  res.set("Content-Type", register.contentType);
+  res.end(await register.metrics());
+});
+
+
 
 const PORT = process.env.PORT || 4003;
 
@@ -115,6 +121,7 @@ const server = app.listen(PORT, () => {
   console.log(`Health: http://localhost:${PORT}/health`);
   console.log(`API: http://localhost:${PORT}/api`);
 });
+
 
 server.timeout = 120000;
 

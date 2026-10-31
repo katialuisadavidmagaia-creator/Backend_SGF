@@ -1,0 +1,211 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Projeto {
+  id             Int                  @id @default(autoincrement())
+  nome           String
+  descricao      String?
+  dataInicio     DateTime             @default(now())
+  dataFim        DateTime?
+  criadoEm       DateTime             @default(now())
+  status         StatusProjeto        @default(PLANEADO)
+  progresso      Int                  @default(0)
+  departamentoId Int?
+  responsavelId  Int?
+  tasks          Task[]
+  departamento   Departamento?        @relation(fields: [departamentoId], references: [id])
+  responsavel    Funcionario?         @relation("ProjetoResponsavel", fields: [responsavelId], references: [id])
+  funcionarios   ProjetoFuncionario[]
+  relatorios     Relatorio[]
+
+  @@map("projetos")
+}
+
+model Task {
+  id            Int            @id @default(autoincrement())
+  titulo        String
+  descricao     String?
+  estado        EstadoTask     @default(PENDENTE)
+  prioridade    PrioridadeTask @default(MEDIA)
+  dataInicio    DateTime?
+  prazo         DateTime?
+  projetoId     Int?
+  responsavelId Int?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  projeto       Projeto?       @relation(fields: [projetoId], references: [id])
+  responsavel   Funcionario?   @relation(fields: [responsavelId], references: [id])
+}
+
+model Funcionario {
+  id                       Int                  @id @default(autoincrement())
+  name                     String
+  perfil                   String?
+  email                    String               @unique
+  password                 String
+  phone                    String?
+  birth                    String?
+  ativo                    Boolean              @default(true)
+  criadoEm                 DateTime             @default(now())
+  role                     Role                 @default(FUNCIONARIO)
+  usuarioId                String?              @unique
+  departamentoId           Int?
+  resetToken               String?
+  resetTokenExpiresAt      DateTime?
+  tasks                    Task[]
+  auditLogs                AuditLog[]
+  departamentosResponsavel Departamento[]       @relation("DepartamentoResponsavel")
+  departamento             Departamento?        @relation("DepartamentoFuncionarios", fields: [departamentoId], references: [id])
+  usuario                  Utilizador?          @relation(fields: [usuarioId], references: [id])
+  projetosResponsavel      Projeto[]            @relation("ProjetoResponsavel")
+  projetos                 ProjetoFuncionario[]
+  relatorios               Relatorio[]
+  tokenRecuperacao         TokenRecuperacao?
+
+  @@map("funcionarios")
+}
+
+model TokenRecuperacao {
+  id            Int         @id @default(autoincrement())
+  funcionarioId Int         @unique
+  token         String      @unique
+  expiraEm      DateTime
+  usado         Boolean     @default(false)
+  funcionario   Funcionario @relation(fields: [funcionarioId], references: [id])
+
+  @@map("tokens_recuperacao")
+}
+
+model AuditLog {
+  id            String       @id @default(uuid())
+  funcionarioId Int?
+  acao          String
+  descricao     String
+  criadoEm      DateTime     @default(now())
+  funcionario   Funcionario? @relation(fields: [funcionarioId], references: [id])
+
+  @@map("audit_logs")
+}
+
+model Departamento {
+  id            Int           @id @default(autoincrement())
+  nome          String        @unique
+  codigo        String        @unique
+  descricao     String?
+  ativo         Boolean       @default(true)
+  responsavelId Int?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  responsavel   Funcionario?  @relation("DepartamentoResponsavel", fields: [responsavelId], references: [id])
+  funcionarios  Funcionario[] @relation("DepartamentoFuncionarios")
+  projetos      Projeto[]
+
+  @@map("departamentos")
+}
+
+model ProjetoFuncionario {
+  id            Int           @id @default(autoincrement())
+  projetoId     Int
+  funcionarioId Int
+  status        StatusProjeto @default(EM_ANDAMENTO)
+  atribuidoEm   DateTime      @default(now())
+  funcionario   Funcionario   @relation(fields: [funcionarioId], references: [id])
+  projeto       Projeto       @relation(fields: [projetoId], references: [id])
+
+  @@unique([projetoId, funcionarioId])
+  @@map("projetos_funcionarios")
+}
+
+model Relatorio {
+  id             Int                @id @default(autoincrement())
+  titulo         String
+  descricao      String?
+  caminhoArquivo String?
+  nomeArquivo    String?
+  status         StatusRelatorio    @default(PENDENTE)
+  criadoEm       DateTime           @default(now())
+  funcionarioId  Int
+  projetoId      Int?
+  arquivos       RelatorioArquivo[]
+  funcionario    Funcionario        @relation(fields: [funcionarioId], references: [id])
+  projeto        Projeto?           @relation(fields: [projetoId], references: [id])
+
+  @@map("relatorios")
+}
+
+model RelatorioArquivo {
+  id           Int                  @id @default(autoincrement())
+  relatorioId  Int
+  nomeOriginal String
+  nomeArquivo  String
+  caminho      String
+  mimeType     String
+  tipo         TipoArquivoRelatorio
+  tamanho      Int?
+  criadoEm     DateTime             @default(now())
+  relatorio    Relatorio            @relation(fields: [relatorioId], references: [id], onDelete: Cascade)
+
+  @@map("relatorio_arquivos")
+}
+
+model Utilizador {
+  id               String       @id @default(uuid())
+  nome             String
+  email            String       @unique
+  senha            String
+  role             Role         @default(FUNCIONARIO)
+  ativo            Boolean      @default(true)
+  tokenRecuperacao String?
+  tokenExpiraEm    DateTime?
+  tokenUsado       Boolean      @default(false)
+  criadoEm         DateTime     @default(now())
+  atualizadoEm     DateTime     @updatedAt
+  funcionario      Funcionario?
+
+  @@map("utilizadores")
+}
+
+enum Role {
+  ADMIN
+  RH
+  FUNCIONARIO
+}
+
+enum StatusRelatorio {
+  PENDENTE
+  EM_ANALISE
+  APROVADO
+  REJEITADO
+}
+
+enum EstadoTask {
+  PENDENTE
+  EM_ANDAMENTO
+  CONCLUIDA
+  CANCELADA
+}
+
+enum PrioridadeTask {
+  BAIXA
+  MEDIA
+  ALTA
+}
+
+enum StatusProjeto {
+  PLANEADO
+  EM_ANDAMENTO
+  CONCLUIDO
+  CANCELADO
+}
+
+enum TipoArquivoRelatorio {
+  DOCUMENTO
+  FOTO
+  VIDEO
+}

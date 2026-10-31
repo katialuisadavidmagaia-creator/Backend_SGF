@@ -1,22 +1,74 @@
 import { Request, Response } from 'express';
 import { asyncHandler } from '../../application/middleware/asyncHandler';
-import { ValidationError } from '../../shared/errors/exceptions';
 import * as relatorioService from '../../application/services/relatorio.service';
-import {
-  listarRelatoriosPorFuncionario,
-  listarRelatoriosPendentes,
-  aprovarRelatorio,
-  rejeitarRelatorio,
-} from '../../application/services/relatorio.service';
-// ✅ ADICIONA ISTO:
-import { Role } from '../../shared/constants/roles'; // Ajusta o caminho relativo se necessário
+import { prisma } from '../../config/database';
+import { Role } from '../../shared/constants/roles';
+
+export interface RequestAutenticado extends Request {
+  utilizador?: {
+    id: string;
+    email: string;
+    role: Role;
+  };
+}
+
 /* =====================================================
-   LISTAR
+   CRIAR RELATÓRIO (UPLOAD)
+===================================================== */
+export const criarRelatorio = asyncHandler(
+  async (req: Request, res: Response) => {
+    const { titulo, descricao, projetoId, funcionarioId } = req.body;
+    const arquivo = req.file;
+
+    if (!titulo?.trim()) {
+      return res.status(400).json({
+        mensagem: 'O título do relatório é obrigatório.',
+      });
+    }
+
+    if (!funcionarioId) {
+      return res.status(400).json({
+        sucesso: false,
+        mensagem: 'Funcionário não identificado.',
+      });
+    }
+
+    const projetoIdNumero = projetoId ? Number(projetoId) : undefined;
+
+    if (projetoIdNumero) {
+      const projeto = await prisma.projeto.findUnique({
+        where: { id: projetoIdNumero },
+      });
+
+      if (!projeto) {
+        return res.status(404).json({
+          mensagem: 'Projeto não encontrado.',
+        });
+      }
+    }
+
+    const novoRelatorio = await relatorioService.criarRelatorio(
+      {
+        titulo: titulo.trim(),
+        descricao: descricao?.trim(),
+        funcionarioId: Number(funcionarioId),
+      },
+      arquivo
+        ? { caminho: arquivo.path, nomeOriginal: arquivo.originalname }
+        : { caminho: '', nomeOriginal: '' }
+    );
+
+    return res.status(201).json(novoRelatorio);
+  }
+);
+
+/* =====================================================
+   LISTAR TODOS (ADMIN / RH)
 ===================================================== */
 export const listar = asyncHandler(
   async (_req: Request, res: Response) => {
     const relatorios = await relatorioService.listarRelatorios();
-    res.json(relatorios);
+    return res.json(relatorios);
   }
 );
 
@@ -27,55 +79,73 @@ export const obterPorId = asyncHandler(
   async (req: Request, res: Response) => {
     const id = Number(req.params.id);
     const relatorio = await relatorioService.obterRelatorioPorId(id);
-    res.json(relatorio);
+    return res.json(relatorio);
   }
 );
 
 /* =====================================================
-   UPLOAD / CRIAR
+   MEUS RELATÓRIOS (POR FUNCIONÁRIO)
 ===================================================== */
-export const criar = asyncHandler(
+export const meus = asyncHandler(
   async (req: Request, res: Response) => {
-    const arquivo = req.file;
+    let funcionarioId = req.body.funcionarioId;
 
-    if (!arquivo) {
-      return res.status(422).json({
+    if (!funcionarioId) {
+      const usuarioId = (req as any).utilizador?.id;
+      if (usuarioId) {
+        const funcionario = await prisma.funcionario.findFirst({
+          where: { usuarioId: String(usuarioId) },
+        });
+        funcionarioId = funcionario?.id;
+      }
+    }
+
+    if (!funcionarioId) {
+      return res.status(404).json({
         sucesso: false,
-        mensagem: 'Arquivo é obrigatório',
+        mensagem: 'Registo de funcionário não encontrado para este utilizador',
       });
     }
 
-    const relatorio = await relatorioService.criarRelatorio(req.body, {
-      caminho: arquivo.path,
-      nomeOriginal: arquivo.originalname,
-    });
-
-    res.status(201).json(relatorio);
+    const relatorios = await relatorioService.listarRelatoriosPorFuncionario(Number(funcionarioId));
+    return res.json(relatorios);
   }
 );
 
 /* =====================================================
-   GERAR
+   RELATÓRIOS PENDENTES
 ===================================================== */
-export const gerar = asyncHandler(
-  async (req: Request, res: Response) => {
-    const utilizador = (req as any).utilizador;
-
-    if (!utilizador?.id) {
-      throw new ValidationError('Utilizador não autenticado');
-    }
-
-    const relatorio = await relatorioService.gerarRelatorio(
-      req.body,
-      Number(utilizador.id)
-    );
-
-    res.status(201).json(relatorio);
+export const pendentes = asyncHandler(
+  async (_req: Request, res: Response) => {
+    const relatorios = await relatorioService.listarRelatoriosPendentes();
+    return res.json(relatorios);
   }
 );
 
 /* =====================================================
-   EXPORTAR PDF
+   APROVAR
+===================================================== */
+export const aprovar = asyncHandler(
+  async (req: Request, res: Response) => {
+    const id = Number(req.params.id);
+    const relatorio = await relatorioService.aprovarRelatorio(id);
+    return res.json(relatorio);
+  }
+);
+
+/* =====================================================
+   REJEITAR
+===================================================== */
+export const rejeitar = asyncHandler(
+  async (req: Request, res: Response) => {
+    const id = Number(req.params.id);
+    const relatorio = await relatorioService.rejeitarRelatorio(id);
+    return res.json(relatorio);
+  }
+);
+
+/* =====================================================
+   EXPORTS PARA DOWNLOAD E PREVIEW
 ===================================================== */
 export const exportarPdf = asyncHandler(
   async (req: Request, res: Response) => {
@@ -90,22 +160,16 @@ export const exportarPdf = asyncHandler(
   }
 );
 
-/* =====================================================
-   PREVIEW PDF
-===================================================== */
 export const previewPdf = asyncHandler(
   async (req: Request, res: Response) => {
     const id = Number(req.params.id);
     const arquivo = await relatorioService.obterCaminhoArquivo(id);
 
     res.setHeader('Content-Type', 'application/pdf');
-    res.sendFile(arquivo.caminho);
+    return res.sendFile(arquivo.caminho);
   }
 );
 
-/* =====================================================
-   EXPORTAR WORD
-===================================================== */
 export const exportarWord = asyncHandler(
   async (req: Request, res: Response) => {
     const id = Number(req.params.id);
@@ -119,59 +183,10 @@ export const exportarWord = asyncHandler(
   }
 );
 
-/* =====================================================
-   ELIMINAR
-===================================================== */
 export const eliminar = asyncHandler(
   async (req: Request, res: Response) => {
     const id = Number(req.params.id);
     await relatorioService.eliminarRelatorio(id);
-    res.status(204).send();
+    return res.status(204).send();
   }
 );
-
-/* =====================================================
-   AUTENTICADO
-===================================================== */
-export interface RequestAutenticado extends Request {
-  utilizador?: {
-    id: string;
-    email: string;
-    role: Role; 
-  };
-}
-
-/* =====================================================
-   MEUS
-===================================================== */
-export async function meus(req: RequestAutenticado, res: Response) {
-  const funcionarioId = Number(req.utilizador!.id);
-  const relatorios = await listarRelatoriosPorFuncionario(funcionarioId);
-  res.json(relatorios);
-}
-
-/* =====================================================
-   PENDENTES
-===================================================== */
-export async function pendentes(_req: Request, res: Response) {
-  const relatorios = await listarRelatoriosPendentes();
-  res.json(relatorios);
-}
-
-/* =====================================================
-   APROVAR
-===================================================== */
-export async function aprovar(req: Request, res: Response) {
-  const id = Number(req.params.id);
-  const relatorio = await aprovarRelatorio(id);
-  res.json(relatorio);
-}
-
-/* =====================================================
-   REJEITAR
-===================================================== */
-export async function rejeitar(req: Request, res: Response) {
-  const id = Number(req.params.id);
-  const relatorio = await rejeitarRelatorio(id);
-  res.json(relatorio);
-}
